@@ -1,0 +1,1724 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Sus Ship 3D | ORION-1</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+<style>
+:root{color-scheme:dark;--bg:#050914;--panel:rgba(10,18,34,.88);--panel2:rgba(17,30,52,.92);--line:rgba(103,232,249,.28);--cyan:#67e8f9;--muted:#9fb4cc;--text:#edf7ff;--red:#fb5264;--green:#4ade80}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;background:var(--bg);color:var(--text);font-family:Inter,Segoe UI,Arial,sans-serif;overflow:hidden}
+button,input,select{font:inherit}
+button{border:1px solid rgba(103,232,249,.24);border-radius:12px;padding:11px 15px;background:linear-gradient(135deg,#e34e61,#b82948);color:#fff;font-weight:800;letter-spacing:.01em;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.2);transition:transform .15s,border-color .15s,filter .15s}
+button:hover{filter:brightness(1.12);transform:translateY(-1px);border-color:rgba(103,232,249,.65)}
+button:active{transform:translateY(0)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+button.act{background:linear-gradient(135deg,#1f3957,#14263e);color:#dffaff;border-color:rgba(103,232,249,.22)}
+input,select{padding:12px 14px;border:1px solid rgba(148,185,214,.25);border-radius:12px;background:#081426;color:#fff;min-width:0}
+input::placeholder{color:#7f95ad}
+#menu{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:22px;overflow-y:auto;background:radial-gradient(ellipse at 50% 8%,rgba(14,116,144,.2),transparent 42%),linear-gradient(135deg,#050914,#081324 55%,#0a1020)}
+.menu-shell{width:min(900px,100%);margin:auto}
+.menu-heading{text-align:left;margin:0 0 22px;padding:8px 4px}
+.eyebrow{color:var(--cyan);font-size:11px;font-weight:900;letter-spacing:.24em;text-transform:uppercase}
+.menu-heading h1{font-size:clamp(34px,7vw,62px);line-height:1;margin:12px 0 10px;letter-spacing:-.055em}
+.menu-heading h1 span{color:var(--cyan);text-shadow:0 0 28px rgba(103,232,249,.25)}
+.menu-heading p{max-width:620px;color:#a7bbd1;line-height:1.6;margin:0}
+.menu-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}
+.menu-card{background:linear-gradient(155deg,rgba(19,34,58,.94),rgba(8,17,32,.95));border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 18px 55px rgba(0,0,0,.3);text-align:left}
+.menu-card h2{font-size:16px;margin:0 0 16px;letter-spacing:.08em;text-transform:uppercase}
+.field-label{display:block;color:#9db5cb;font-size:11px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;margin:12px 0 7px}
+.menu-card input{width:100%;}
+.menu-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.menu-actions button{margin:0;min-height:48px}
+.menu-actions .wide{grid-column:1/-1}
+.dev-launch{width:100%;margin-top:14px;background:linear-gradient(135deg,#0e7490,#155e75);border-color:rgba(103,232,249,.55)}
+.menu-note{font-size:12px;color:#8fa7c0;line-height:1.55;margin:13px 0 0}
+#status{min-height:20px;margin:12px 0 0;color:#fbbf24;font-size:13px}
+.controls-list{display:grid;gap:12px;color:#c4d5e7;font-size:13px;line-height:1.45}
+.controls-list div{display:flex;gap:10px;align-items:flex-start}
+.key{display:inline-grid;place-items:center;min-width:28px;padding:4px 7px;border:1px solid #3a5875;border-radius:7px;background:#0b1a2d;color:#dcfaff;font-size:11px;font-weight:900}
+.menu-footer{margin:16px 4px 0;color:#70869e;font-size:11px;letter-spacing:.06em;text-align:center}
+#game{position:fixed;inset:0;z-index:1;pointer-events:none}
+canvas{display:block;position:fixed;inset:0;z-index:0;width:100%;height:100%;touch-action:none}
+#vignette{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(transparent 48%,rgba(0,0,0,.66))}
+#hud{position:fixed;top:12px;left:14px;right:14px;z-index:3;pointer-events:none;text-align:left}
+.hud-strip{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:900px;margin:auto;padding:10px 14px;border:1px solid rgba(103,232,249,.2);border-radius:15px;background:rgba(4,11,22,.72);backdrop-filter:blur(14px);box-shadow:0 10px 35px rgba(0,0,0,.22)}
+.hud-main{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:12px;color:#bdd0e4}
+.hud-brand{color:var(--cyan);font-weight:1000;letter-spacing:.12em}
+.hud-chip{padding:6px 9px;border-radius:8px;background:rgba(29,48,73,.7);border:1px solid rgba(148,185,214,.12)}
+.hud-chip b{color:#fff}
+.hud-players{max-width:43%;color:#9fb4cc;font-size:11px;line-height:1.5;text-align:right}
+#actions{position:fixed;bottom:18px;right:18px;z-index:4;max-width:min(620px,72vw);display:flex;justify-content:flex-end;align-items:flex-end;flex-wrap:wrap;gap:7px;pointer-events:auto}
+#actions button{margin:0;padding:12px 15px}
+#vote{position:fixed;top:90px;left:0;right:0;z-index:6;pointer-events:auto;text-align:center}
+#vote h4{display:inline-block;margin:0 5px 7px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);backdrop-filter:blur(12px)}
+#vote button{margin:4px;min-width:76px}
+#banner{position:fixed;top:39%;left:10px;right:10px;z-index:7;font-size:clamp(23px,4vw,38px);font-weight:1000;letter-spacing:.03em;text-shadow:0 0 22px rgba(251,82,100,.65);pointer-events:none;text-align:center}
+#joy{position:fixed;left:22px;bottom:24px;width:124px;height:124px;border:2px solid rgba(103,232,249,.7);border-radius:50%;z-index:4;background:rgba(10,25,44,.42);backdrop-filter:blur(5px);display:none;pointer-events:auto;touch-action:none}
+#nub{position:absolute;left:40px;top:40px;width:40px;height:40px;border-radius:50%;background:rgba(103,232,249,.78);box-shadow:0 0 20px rgba(103,232,249,.3)}
+#minigame{position:fixed;inset:0;z-index:12;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;pointer-events:auto;padding:16px}
+#mgBox{background:linear-gradient(145deg,#172b49,#0b1729);border:1px solid var(--cyan);border-radius:18px;padding:22px;width:min(90vw,380px);box-shadow:0 24px 90px rgba(0,0,0,.55)}
+#mgBox h3{margin-top:0}
+.wire{width:58px;height:58px;border-radius:50%;font-size:20px;padding:0}
+#swipeTrack{height:34px;background:#29394d;border-radius:8px;position:relative;overflow:hidden;margin:14px 0}
+#swipeZone{position:absolute;left:42%;width:16%;top:0;bottom:0;background:#22c55e}
+#swipeBar{position:absolute;width:8px;top:0;bottom:0;background:#fff;box-shadow:0 0 10px #fff}
+#devToggle{display:none;position:fixed;top:86px;right:16px;z-index:9;pointer-events:auto;background:linear-gradient(135deg,#0e7490,#164e63);border-color:rgba(103,232,249,.65);padding:9px 13px;font-size:11px;letter-spacing:.1em}
+#devPanel{display:none;position:fixed;top:132px;right:16px;z-index:10;width:min(410px,calc(100vw - 24px));max-height:calc(100vh - 150px);overflow:auto;padding:15px;border:1px solid rgba(103,232,249,.48);border-radius:18px;background:rgba(5,13,27,.95);backdrop-filter:blur(18px);box-shadow:0 20px 65px rgba(0,0,0,.55);pointer-events:auto;text-align:left}
+.dev-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.dev-head strong{color:var(--cyan);font-size:13px;letter-spacing:.14em}
+.dev-head button{padding:6px 10px;margin:0}
+.dev-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:12px}
+.dev-metric{padding:9px;border:1px solid rgba(103,232,249,.14);border-radius:10px;background:rgba(19,38,62,.7);min-width:0}
+.dev-metric small{display:block;color:#88a4bf;font-size:9px;letter-spacing:.11em;text-transform:uppercase}
+.dev-metric b{display:block;margin-top:5px;font-size:14px;overflow:hidden;text-overflow:ellipsis}
+.dev-section{border-top:1px solid rgba(103,232,249,.14);padding-top:11px;margin-top:11px}
+.dev-section h3{font-size:10px;color:#8ca9c3;letter-spacing:.16em;text-transform:uppercase;margin:0 0 8px}
+.dev-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.dev-grid button{font-size:11px;padding:9px 7px;margin:0;min-height:38px}
+.dev-section select{width:100%;margin:0 0 7px;font-size:12px}
+.dev-roster{display:grid;gap:5px}
+.dev-player{display:flex;justify-content:space-between;gap:8px;padding:7px 9px;border-radius:8px;background:rgba(20,39,62,.7);font-size:11px;color:#c6d6e6}
+.dev-player span:last-child{color:#8fa9c1;text-align:right}
+#devDiagnostics{white-space:pre-wrap;overflow-wrap:anywhere;max-height:130px;overflow:auto;margin:0;padding:9px;border-radius:9px;background:#020811;color:#9cb5ca;font-size:10px;line-height:1.45}
+#lookHint{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:5;padding:9px 14px;border:1px solid rgba(103,232,249,.42);border-radius:999px;background:rgba(3,12,25,.82);color:#d9faff;font-size:11px;font-weight:900;letter-spacing:.11em;pointer-events:none;box-shadow:0 8px 30px rgba(0,0,0,.35);backdrop-filter:blur(10px)}
+#lookHint kbd{padding:2px 6px;border:1px solid #527089;border-radius:5px;background:#102238;margin-left:6px}
+#shortcutPanel{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:11;width:min(560px,calc(100vw - 28px));padding:18px;border:1px solid rgba(103,232,249,.55);border-radius:18px;background:rgba(4,13,27,.96);backdrop-filter:blur(18px);box-shadow:0 24px 90px rgba(0,0,0,.6);pointer-events:auto}
+#shortcutPanel header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;color:var(--cyan);font-size:12px;letter-spacing:.13em}
+#shortcutPanel header button{padding:6px 10px;font-size:10px}
+.shortcut-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.shortcut-grid>div{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid rgba(103,232,249,.12);border-radius:9px;background:rgba(17,35,57,.72);font-size:11px;color:#c8d8e8}
+.shortcut-grid kbd{min-width:66px;text-align:center;padding:5px 7px;border:1px solid #46627c;border-radius:6px;background:#081729;color:#dffaff;font-size:10px;font-weight:900}
+#shortcutPanel p{margin:12px 0 0;color:#7893ad;font-size:10px;line-height:1.45}
+@media(max-width:520px){.shortcut-grid{grid-template-columns:1fr}#shortcutPanel{max-height:80vh;overflow:auto}}
+
+.task-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.task-grid button{min-height:48px;padding:8px;margin:0;font-size:13px}
+.task-row{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:12px 0}
+.task-meter{height:18px;background:#091321;border:1px solid #334b65;border-radius:99px;overflow:hidden;margin:12px 0}
+.task-meter>div{height:100%;width:0;background:linear-gradient(90deg,#0891b2,#4ade80);transition:width .08s}
+.task-slider{width:100%;accent-color:#22d3ee;margin:15px 0}
+.task-small{font-size:12px;color:#9fb4cc;line-height:1.5}
+.task-node{border-radius:50%!important;width:48px;height:48px;padding:0!important;background:#164e63!important}
+.task-switch{background:#273449!important;border-color:#527089!important}
+.task-switch.on{background:#0e7490!important;border-color:#67e8f9!important;color:#fff}
+.dev-status{color:#82a0b9;font-size:10px;line-height:1.5;margin:8px 0 0}
+@media(max-width:700px){
+ #menu{padding:14px;align-items:start}.menu-heading{margin:10px 0 16px}.menu-grid{grid-template-columns:1fr}.menu-card{padding:17px}.menu-heading p{font-size:13px}
+ .hud-strip{align-items:flex-start;padding:8px 10px;gap:5px}.hud-main{font-size:10px;gap:5px}.hud-players{max-width:40%;font-size:9px}
+ #actions{bottom:13px;right:12px;max-width:calc(100vw - 145px);gap:5px}#actions button{font-size:11px;padding:10px 11px}
+ #vote{top:86px}#devToggle{top:82px;right:10px;padding:8px 10px}#devPanel{top:124px;right:10px;max-height:calc(100vh - 138px)}#shortcutPanel{top:50%;max-height:80vh;overflow:auto}
+}
+@media(pointer:coarse){#joy{display:block}}
+</style>
+</head>
+<body>
+<div id="menu">
+ <div class="menu-shell">
+  <header class="menu-heading">
+   <div class="eyebrow">ORION-1 · DEEP SPACE TEST BUILD</div>
+   <h1>SUS SHIP <span>3D</span></h1>
+   <p>One ship. A questionable crew. A suspicious amount of blinking machinery. Drop into the ORION-1 and find out what is happening.</p>
+  </header>
+  <div class="menu-grid">
+   <section class="menu-card">
+    <h2>Enter the ship</h2>
+    <label class="field-label" for="name">Crew callsign</label>
+    <input id="name" placeholder="Your name" maxlength="12" autocomplete="nickname">
+    <div class="menu-actions">
+     <button onclick="quickMatch()">⚡ Quick Match</button>
+     <button class="act" onclick="hostGame()">＋ Create Room</button>
+    </div>
+    <label class="field-label" for="code">Private room code</label>
+    <div class="menu-actions">
+     <input id="code" class="wide" placeholder="ENTER CODE" maxlength="12" style="text-transform:uppercase">
+     <button class="wide" onclick="joinGame()">Join / Reconnect</button>
+    </div>
+    <button class="dev-launch" onclick="startDevMode()">🧪 Launch Developer Sandbox</button>
+    <p id="status" role="status" aria-live="polite"></p>
+    <p class="menu-note">Quick Match uses one shared public room (PUBLIC1). The first player hosts it, so that player must keep the game open.</p>
+   </section>
+   <section class="menu-card">
+    <h2>Flight controls</h2>
+    <div class="controls-list">
+     <div><span class="key">W A S D</span><span>Move through the ship.</span></div>
+     <div><span class="key">MOUSE</span><span>Click the ship to lock the pointer; move to look. Press Esc to release.</span></div>
+     <div><span class="key">SHIFT</span><span>Run while moving.</span></div>
+     <div><span class="key">TOUCH</span><span>Left joystick to move, drag the right side to look.</span></div>
+     <div><span class="key">E</span><span>Interact with a nearby task station or elevator.</span></div>
+     <div><span class="key">Q / R</span><span>Impostor action / report a nearby body.</span></div>
+     <div><span class="key">SPACE</span><span>Call an emergency meeting.</span></div>
+     <div><span class="key">V / 1 / 2</span><span>Vent / lights sabotage / reactor sabotage.</span></div>
+     <div><span class="key">M / N</span><span>Toggle microphone mute / voice deafen.</span></div>
+     <div><span class="key">H</span><span>Open the in-game shortcut guide.</span></div>
+    </div>
+    <p class="menu-note">Voice chat needs microphone permission. You can still play without it. Best explored with headphones.</p>
+   </section>
+  </div>
+  <div class="menu-footer">ORION-1 · 1600 × 900 PLAN · 2× PHYSICAL SCALE · MULTIPLAYER / LOCAL DEV MODE</div>
+ </div>
+</div>
+<div id="game" style="display:none">
+ <div id="vignette"></div><div id="hud"></div><div id="banner"></div><div id="lookHint">CLICK TO LOCK MOUSE <kbd>ESC</kbd> TO RELEASE · <kbd>H</kbd> KEYS</div>
+ <section id="shortcutPanel" aria-label="PC keyboard shortcuts"><header><b>ORION-1 · PC CONTROLS</b><button class="act" onclick="toggleShortcutPanel(false)">CLOSE</button></header><div class="shortcut-grid"><div><kbd>W A S D</kbd><span>Move</span></div><div><kbd>MOUSE</kbd><span>Look around</span></div><div><kbd>SHIFT</kbd><span>Run</span></div><div><kbd>E</kbd><span>Interact / task / elevator</span></div><div><kbd>Q</kbd><span>Impostor action: kill</span></div><div><kbd>R</kbd><span>Report body</span></div><div><kbd>SPACE</kbd><span>Emergency meeting</span></div><div><kbd>V</kbd><span>Engineer vent</span></div><div><kbd>1 / 2</kbd><span>Lights / reactor sabotage</span></div><div><kbd>Z</kbd><span>Shapeshift</span></div><div><kbd>M</kbd><span>Mute microphone</span></div><div><kbd>N</kbd><span>Deafen incoming voice</span></div><div><kbd>G</kbd><span>Music toggle</span></div><div><kbd>C</kbd><span>Cycle spectator follow</span></div><div><kbd>H</kbd><span>Show this guide</span></div><div><kbd>F2</kbd><span>Developer console</span></div><div><kbd>ESC</kbd><span>Release mouse pointer</span></div></div><p>Shortcuts are disabled while typing or using a task panel.</p></section>
+ <div id="vote"></div><div id="actions"></div>
+ <div id="joy"><div id="nub"></div></div>
+ <button id="devToggle" onclick="toggleDevPanel()">◇ DEV CONSOLE</button>
+ <div id="devPanel"></div>
+</div>
+<div id="minigame"><div id="mgBox"></div></div>
+<div id="audios"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const COLORS=['red','blue','lime','pink','orange','yellow','purple','cyan','brown','white'];
+const MAP_W=1600,MAP_H=900;
+const ROOMS=[
+ {name:'Upper Engine',x:180,y:110,w:260,h:170,color:0x7f1d2d},
+ {name:'Cafeteria',x:700,y:70,w:360,h:240,color:0x334155},
+ {name:'Weapons',x:1140,y:110,w:220,h:170,color:0x7f1d2d},
+ {name:'Reactor',x:70,y:340,w:240,h:240,color:0x4c1d95},
+ {name:'Security',x:380,y:370,w:170,h:170,color:0x065f46},
+ {name:'MedBay',x:580,y:340,w:210,h:220,color:0x075985},
+ {name:'Admin',x:850,y:380,w:240,h:200,color:0x7f2d1d},
+ {name:'O2',x:1140,y:340,w:190,h:220,color:0x047857},
+ {name:'Navigation',x:1400,y:300,w:190,h:280,color:0x1e3a8a},
+ {name:'Lower Engine',x:180,y:640,w:260,h:170,color:0x7f1d2d},
+ {name:'Electrical',x:580,y:620,w:260,h:190,color:0x713f12},
+ {name:'Storage',x:880,y:620,w:220,h:240,color:0x581c87},
+ {name:'Shields',x:1140,y:620,w:190,h:200,color:0x115e59},
+ {name:'Communications',x:1360,y:640,w:220,h:170,color:0x1e40af}
+];
+const CORRIDORS=[
+ [440,170,260,70],[1060,170,80,70],
+ [1200,280,70,60],[1330,400,70,70],
+ [1460,580,70,60],[1330,690,30,60],
+ [1180,560,70,60],[1100,690,40,70],
+ [930,580,70,40],[840,690,40,70],
+ [650,560,70,60],[650,310,70,30],
+ [900,310,80,70],[1090,450,50,70],
+ [550,430,30,70],[310,430,70,70],
+ [240,280,70,60],[240,580,70,60],
+ [440,700,140,70],[450,240,60,200]
+];
+const FLOORS=[...ROOMS.map(r=>[r.x,r.y,r.w,r.h]),...CORRIDORS];
+const DOORS=[
+ {x:700,y:205,v:1},{x:1140,y:205,v:1},{x:685,y:325,v:0},{x:940,y:345,v:0},
+ {x:565,y:465,v:1},{x:345,y:465,v:1},{x:685,y:590,v:0},{x:965,y:600,v:0},
+ {x:1115,y:485,v:1},{x:1365,y:435,v:1},{x:1215,y:590,v:0},{x:275,y:310,v:0},
+ {x:275,y:610,v:0},{x:510,y:735,v:1}
+];
+const VENTS=[
+ {x:130,y:400},{x:650,y:400},{x:920,y:440},{x:1200,y:400},
+ {x:650,y:680},{x:1200,y:680},{x:1470,y:360},{x:240,y:170}
+];
+const ELEVATORS=[{x:465,y:455},{x:970,y:480}];
+const TASK_SPOTS=[
+ {x:880,y:130,name:'Upload Data',room:'Cafeteria',kind:'download'},
+ {x:1315,y:155,name:'Clear Asteroids',room:'Weapons',kind:'asteroids'},
+ {x:1490,y:390,name:'Chart Course',room:'Navigation',kind:'navigation'},
+ {x:1285,y:465,name:'Clean O2 Filter',room:'O2',kind:'filter'},
+ {x:1400,y:735,name:'Recalibrate Comms',room:'Communications',kind:'calibrate'},
+ {x:1305,y:675,name:'Prime Shields',room:'Shields',kind:'shields'},
+ {x:990,y:700,name:'Fuel Engines',room:'Storage',kind:'fuel'},
+ {x:700,y:745,name:'Divert Power',room:'Electrical',kind:'divert'},
+ {x:600,y:480,name:'Submit Scan',room:'MedBay',kind:'scan'},
+ {x:400,y:450,name:'Reboot Security',room:'Security',kind:'download'},
+ {x:150,y:460,name:'Stabilize Reactor',room:'Reactor',kind:'calibrate'},
+ {x:310,y:220,name:'Align Engine Output',room:'Upper Engine',kind:'align'},
+ {x:310,y:760,name:'Prime Engine',room:'Lower Engine',kind:'fuel'},
+ {x:870,y:500,name:'Swipe ID Card',room:'Admin',kind:'swipe'}
+];
+const REPAIR={lights:{x:640,y:760},reactor:{x:130,y:520}};
+// Furniture footprints in map coordinates. Circles suit round machinery; rectangles
+// suit consoles, beds, cabinets and crates. The player radius is added at runtime.
+const PLAYER_RADIUS=4;
+const FURNITURE_COLLIDERS=[
+ // Cafeteria tables and their bolted chairs.
+ ...[[790,130],[970,130],[790,260],[970,260]].flatMap(([x,y])=>[
+  {type:'circle',x,y,r:42},
+  {type:'circle',x:x-47,y,r:19},{type:'circle',x:x+47,y,r:19}
+ ]),
+ {type:'rect',x:880,y:91,hx:61,hy:13},
+ // Engine turbines and service consoles.
+ ...[[250,160],[370,160],[250,700],[370,700]].flatMap(([x,y])=>[
+  {type:'circle',x,y,r:34},{type:'rect',x:x+58,y,hx:11,hy:28}
+ ]),
+ // Weapons turret and control desks.
+ {type:'circle',x:1250,y:190,r:41},{type:'rect',x:1200,y:145,hx:26,hy:11},{type:'rect',x:1290,y:245,hx:48,hy:12},
+ // Reactor power columns and consoles.
+ ...[385,505].flatMap(y=>[{type:'circle',x:155,y,r:29},{type:'rect',x:245,y,hx:24,hy:14}]),
+ // Security desk, chair and monitor cabinets.
+ {type:'rect',x:465,y:394,hx:68,hy:14},{type:'circle',x:465,y:440,r:22},
+ // CCTV consoles sit against the east wall, leaving the center aisle open.
+ ...[[520,430],[520,462],[520,494],[520,526]].map(([x,y])=>({type:'rect',x,y,hx:11,hy:8})),
+ // MedBay treatment beds, scanner and cabinets.
+ {type:'rect',x:635,y:402,hx:23,hy:45},{type:'rect',x:735,y:402,hx:23,hy:45},
+ {type:'circle',x:685,y:500,r:26},{type:'rect',x:685,y:350,hx:54,hy:13},
+ {type:'rect',x:610,y:525,hx:16,hy:13},{type:'rect',x:760,y:525,hx:16,hy:13},
+ // Admin hologram table, side desks and filing cabinets.
+ {type:'circle',x:970,y:470,r:47},{type:'rect',x:900,y:420,hx:13,hy:39},{type:'rect',x:1040,y:420,hx:13,hy:39},
+ ...[[890,535],[930,535],[1010,535],[1050,535]].map(([x,y])=>({type:'rect',x,y,hx:13,hy:13})),
+ // O2 tanks, plant trough and console.
+ ...[1190,1230,1270].map(x=>({type:'circle',x,y:390,r:16})),
+ {type:'rect',x:1225,y:510,hx:35,hy:14},{type:'rect',x:1260,y:370,hx:44,hy:13},
+ // Navigation console, radar table and cabinet.
+ {type:'rect',x:1495,y:350,hx:58,hy:13},{type:'circle',x:1490,y:475,r:39},{type:'rect',x:1450,y:530,hx:22,hy:13},
+ // Electrical breaker bank.
+ ...Array.from({length:5},(_,i)=>({type:'rect',x:610+i*42,y:650,hx:15,hy:11})),
+ // Storage cargo crates.
+ ...[[915,655,34],[1065,655,34],[915,825,34],[1065,825,34]].map(([x,y,size])=>({type:'rect',x,y,hx:size/2+1,hy:size/2+1})),
+ // Shield canisters, console and Comms equipment.
+ ...[[1172,670],[1172,720],[1172,770],[1172,810]].map(([x,y])=>({type:'circle',x,y,r:16})),
+ {type:'rect',x:1235,y:650,hx:51,hy:13},{type:'rect',x:1465,y:690,hx:65,hy:13},
+ {type:'circle',x:1515,y:750,r:24}
+];
+const SPAWN={x:880,y:200};
+const DEV_LOCATIONS={
+ 'Cafeteria':{x:880,y:200},'Weapons':{x:1315,y:155},'Navigation':{x:1440,y:400},
+ 'O2':{x:1235,y:450},'Shields':{x:1235,y:710},'Communications':{x:1470,y:720},
+ 'Storage':{x:990,y:730},'Electrical':{x:710,y:710},'Lower Engine':{x:310,y:720},
+ 'Reactor':{x:180,y:460},'Upper Engine':{x:310,y:190},'Security':{x:420,y:455},
+ 'MedBay':{x:685,y:450},'Admin':{x:1030,y:500}
+};
+
+let token=localStorage.getItem('sus-token');
+if(!token){token='p'+Math.random().toString(36).slice(2,12);localStorage.setItem('sus-token',token);}
+let secret=localStorage.getItem('sus-secret');
+if(!secret){secret=Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);localStorage.setItem('sus-secret',secret);}
+async function secretHash(){
+ let buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(secret));
+ return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+let peer,myId=token,isHost=false,conns={},hostConn=null,myStream=null,voiceCalls={},audioEls={};
+let devMode=false,devNoclip=false,devPanelOpen=false,devLogs=[];
+let authHashes={}; // host only, never broadcast
+let state=freshState(),me=null,yaw=0,pitch=0,moveVec={x:0,y:0},trackTarget=null,followTarget=null;
+let lastActionSig='',lastVoteSig='',seenEffects=new Set(),lastPhase='',lastBodies=0,musicOn=false;
+let renderPos={},shake=0,currentTask=-1,taskOpenedAt=0,taskFinishPending=false;
+function freshState(){return{phase:'lobby',players:{},bodies:[],tasksDone:0,tasksTotal:0,votes:{},winner:'',sabotage:null,effects:[],banner:'',roomCode:'',meetingEndsAt:0}}
+function myName(){return $('name').value.trim()||localStorage.getItem('sus-name')||'Player'+Math.floor(Math.random()*99)}
+function isImp(p){return p&&(p.role==='Impostor'||p.role==='Shapeshifter')}
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function now(){return Date.now()}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function cooldown(t){return Math.max(0,Math.ceil((t-now())/1000))}
+
+// ---------- sound ----------
+let AC=null,musicNodes=null;
+function beep(f=440,d=0.12,type='sine',v=0.08){
+ try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+ let o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;
+ g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+d);
+ o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d);}catch(e){}
+}
+function toggleMusic(){
+ if(musicOn){musicNodes?.forEach(n=>{try{n.stop()}catch(e){}});musicOn=false;lastActionSig='';return;}
+ AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+ let o1=AC.createOscillator(),o2=AC.createOscillator(),g=AC.createGain();
+ o1.frequency.value=55;o2.frequency.value=82.5;o2.type='triangle';g.gain.value=0.025;
+ o1.connect(g);o2.connect(g);g.connect(AC.destination);o1.start();o2.start();
+ musicNodes=[o1,o2];musicOn=true;lastActionSig='';
+}
+
+// ---------- spatial proximity voice ----------
+let voiceAudioContext=null,micMuted=false,voiceDeafened=false;
+function ensureVoiceAudio(){
+ try{const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return null;voiceAudioContext=voiceAudioContext||new Ctx({latencyHint:'interactive'});if(voiceAudioContext.state==='suspended')voiceAudioContext.resume().catch(()=>{});return voiceAudioContext;}
+ catch(e){if(typeof devRecordError==='function')devRecordError('Voice audio context: '+(e?.message||e));return null;}
+}
+function applyMicMute(){if(myStream)myStream.getAudioTracks().forEach(track=>track.enabled=!micMuted);updateVoiceButtons();}
+async function getMic(){
+ try{
+  if(!navigator.mediaDevices?.getUserMedia)throw new Error('Microphone requires HTTPS and browser support.');
+  try{myStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1,sampleRate:48000}});}
+  catch(_){myStream=await navigator.mediaDevices.getUserMedia({audio:true});}
+  applyMicMute();ensureVoiceAudio();return true;
+ }catch(e){micMuted=true;updateVoiceButtons();const msg='Microphone unavailable: '+(e?.message||'permission denied');if($('status'))$('status').textContent=msg;if(typeof devRecordError==='function')devRecordError(msg);return false;}
+}
+function stopVoicePeer(id){const n=audioEls[id];if(!n)return;try{n.source?.disconnect();n.gain?.disconnect();n.panner?.disconnect();}catch(_){}delete audioEls[id];}
+function setupVoice(){
+ if(!peer)return;
+ peer.on('call',call=>{try{const remoteId=call.metadata?.token||call.peer;voiceCalls[remoteId]=call;call.answer(myStream||undefined);call.on('stream',stream=>playVoice(remoteId,stream));call.on('close',()=>{stopVoicePeer(remoteId);if(voiceCalls[remoteId]===call)delete voiceCalls[remoteId];});call.on('error',e=>{if(typeof devRecordError==='function')devRecordError('Voice call: '+(e?.message||e));});}catch(e){if(typeof devRecordError==='function')devRecordError('Voice answer failed: '+(e?.message||e));}});
+}
+function playVoice(id,stream){
+ const ctx=ensureVoiceAudio();if(!ctx||!stream)return;stopVoicePeer(id);
+ try{const source=ctx.createMediaStreamSource(stream),gain=ctx.createGain(),panner=ctx.createPanner();panner.panningModel='HRTF';panner.distanceModel='linear';panner.refDistance=1;panner.maxDistance=95;panner.rolloffFactor=0;gain.gain.value=0;source.connect(gain);gain.connect(panner);panner.connect(ctx.destination);audioEls[id]={source,gain,panner,stream};ctx.resume().catch(()=>{});}
+ catch(e){if(typeof devRecordError==='function')devRecordError('Voice stream setup: '+(e?.message||e));}
+}
+function connectVoiceToAll(){
+ if(!myStream||!peer||peer.destroyed)return;
+ Object.values(state.players).forEach(p=>{if(p.id===myId||!p.peerId||!p.connected||voiceCalls[p.id])return;if(myId<p.id){const call=peer.call(p.peerId,myStream,{metadata:{token:myId}});if(!call)return;voiceCalls[p.id]=call;call.on('stream',stream=>playVoice(p.id,stream));call.on('close',()=>{delete voiceCalls[p.id];stopVoicePeer(p.id);});call.on('error',e=>{delete voiceCalls[p.id];if(typeof devRecordError==='function')devRecordError('Voice connection: '+(e?.message||e));});}});
+}
+async function toggleMicMute(){if(!myStream){if(devMode){micMuted=true;updateVoiceButtons();return;}const ok=await getMic();if(!ok)return;}micMuted=!micMuted;applyMicMute();beep(micMuted?240:620,.09);lastActionSig='';renderActions();}
+function toggleDeafen(){voiceDeafened=!voiceDeafened;updateVoiceSpatial();beep(voiceDeafened?240:620,.09);lastActionSig='';renderActions();}
+function updateVoiceButtons(){const el=$('voiceState');if(el)el.textContent=(!myStream?'MIC OFFLINE':(micMuted?'MIC MUTED':'MIC LIVE'))+' · '+(voiceDeafened?'DEAFENED':'VOICE ON');}
+function updateVoiceSpatial(){
+ if(!me||!Object.keys(audioEls).length)return;const ctx=ensureVoiceAudio();if(!ctx)return;const listener=ctx.listener,lp=toWorld(me.x,me.y);
+ const setP=(param,value)=>{if(param?.setTargetAtTime)param.setTargetAtTime(value,ctx.currentTime,.08);else if(param)param.value=value;};
+ if(listener.positionX){setP(listener.positionX,lp.x);setP(listener.positionY,1.6);setP(listener.positionZ,lp.z);}else if(listener.setPosition)listener.setPosition(lp.x,1.6,lp.z);
+ const fx=-Math.sin(yaw),fz=-Math.cos(yaw);if(listener.forwardX){setP(listener.forwardX,fx);setP(listener.forwardY,0);setP(listener.forwardZ,fz);setP(listener.upX,0);setP(listener.upY,1);setP(listener.upZ,0);}else if(listener.setOrientation)listener.setOrientation(fx,0,fz,0,1,0);
+ Object.entries(audioEls).forEach(([id,node])=>{
+  const p=state.players[id];let volume=0;if(!voiceDeafened&&p?.connected){if(state.phase==='meeting')volume=p.alive?0.88:0;else if(!me.alive)volume=.72;else if(p.alive){const d=dist(me,p),range=260;volume=Math.pow(Math.max(0,1-d/range),1.25)*.92;}}
+  setP(node.gain.gain,volume);if(p){const rp=toWorld(p.x,p.y),pan=node.panner;if(pan.positionX){setP(pan.positionX,rp.x);setP(pan.positionY,1.25);setP(pan.positionZ,rp.z);}else if(pan.setPosition)pan.setPosition(rp.x,1.25,rp.z);}
+ });
+}
+setInterval(()=>{Object.keys(voiceCalls).forEach(id=>{if(!state.players[id]?.connected){try{voiceCalls[id].close()}catch(_){}delete voiceCalls[id];stopVoicePeer(id);}});Object.keys(audioEls).forEach(id=>{if(!state.players[id]?.connected)stopVoicePeer(id);});updateVoiceSpatial();},120);
+
+// ---------- networking ----------
+async function quickMatch(){
+ $('code').value='PUBLIC1';
+ await joinGame(false,'PUBLIC1',true);
+}
+async function hostGame(codeArg){
+ localStorage.setItem('sus-name',myName());
+ if(!myStream)await getMic();
+ isHost=true;
+ let code=codeArg||Math.random().toString(36).slice(2,7).toUpperCase();
+ state.roomCode=code;localStorage.setItem('sus-room',code);
+ peer=new Peer('susship3d-'+code);setupVoice();
+ peer.on('open',async peerId=>{
+   authHashes[myId]=await secretHash();
+   addOrReconnect(myId,myName(),peerId);showGame();broadcast();
+ });
+ peer.on('connection',conn=>{
+   let boundToken=null;
+   conn.on('data',d=>{
+     if(!boundToken){
+       if(d.type!=='join'||!/^p[a-z0-9]{6,24}$/.test(d.token||'')||!d.auth){conn.close();return;}
+       if(authHashes[d.token]&&authHashes[d.token]!==d.auth){
+         conn.send({type:'authFail'});conn.close();return;
+       }
+       if(Object.keys(state.players).length>=10&&!state.players[d.token]){
+         conn.send({type:'full'});conn.close();return;
+       }
+       boundToken=d.token;authHashes[boundToken]=d.auth;
+       if(conns[boundToken]&&conns[boundToken]!==conn){try{conns[boundToken].close()}catch(e){}}
+       conns[boundToken]=conn;
+       addOrReconnect(boundToken,d.name,conn.peer);
+       recalcTasks();broadcast();return;
+     }
+     handleHostData(boundToken,d);
+   });
+   conn.on('close',()=>{
+     if(boundToken&&conns[boundToken]===conn){
+       delete conns[boundToken];
+       if(state.players[boundToken])state.players[boundToken].connected=false;
+       recalcTasks();checkWin();broadcast();
+     }
+   });
+ });
+ peer.on('error',e=>$('status').textContent='Error: '+e.type);
+}
+let reconnectDelay=1000,reconnecting=false,joinedOnce=false;
+function scheduleReconnect(){
+ if(isHost||reconnecting||!joinedOnce)return;
+ reconnecting=true;$('hud').innerHTML='Connection lost, reconnecting...';
+ setTimeout(async()=>{
+   reconnecting=false;
+   try{peer?.destroy()}catch(e){}
+   Object.values(voiceCalls).forEach(c=>{try{c.close()}catch(_){}});voiceCalls={};Object.keys(audioEls).forEach(stopVoicePeer);
+   await joinGame(true);
+   reconnectDelay=Math.min(reconnectDelay*2,10000);
+ },reconnectDelay);
+}
+async function joinGame(isReconnect=false,codeArg=null,quick=false){
+ localStorage.setItem('sus-name',myName());
+ if(!isReconnect&&!myStream)await getMic();
+ let code=(codeArg||$('code').value.trim()).toUpperCase();
+ if(!code){alert('Enter a room code');return;}
+ localStorage.setItem('sus-room',code);
+ let auth=await secretHash();
+ peer=new Peer();setupVoice();
+ peer.on('open',()=>{
+   hostConn=peer.connect('susship3d-'+code,{reliable:true});
+   hostConn.on('open',()=>{
+     joinedOnce=true;reconnectDelay=1000;
+     hostConn.send({type:'join',token:myId,name:myName(),auth});
+     showGame();
+   });
+   hostConn.on('data',d=>{
+     if(d.type==='state'){state=d.state;me=state.players[myId];onState();}
+     if(d.type==='full')alert('Room full, 10 players max');
+     if(d.type==='authFail')alert('Authentication failed for this player identity');
+   });
+   hostConn.on('close',scheduleReconnect);
+   hostConn.on('error',scheduleReconnect);
+ });
+ peer.on('disconnected',scheduleReconnect);
+ peer.on('error',async e=>{
+   if(quick&&e.type==='peer-unavailable'&&!joinedOnce){
+     try{peer.destroy()}catch(err){}
+     await hostGame(code); // first quick-match player hosts the public room
+   }
+   else if(e.type==='peer-unavailable'||e.type==='network'){
+     if(joinedOnce)scheduleReconnect();
+     else $('status').textContent='Room not found';
+   }
+   else $('status').textContent='Error: '+e.type;
+ });
+}
+async function showGame(){
+ $('menu').style.display='none';$('game').style.display='block';
+ $('joy').style.display=(matchMedia('(pointer:coarse)').matches?'block':'none');
+ $('devToggle').style.display=devMode?'block':'none';
+ try{await init3D();}
+ catch(err){devRecordError('3D renderer: '+(err?.message||err));$('banner').textContent='3D renderer unavailable. Check browser WebGL support.';}
+ if(devMode){buildDevPanel();$('devPanel').style.display=devPanelOpen?'block':'none';renderDevPanel();}
+}
+function addOrReconnect(id,name,peerId){
+ name=String(name||'Player').slice(0,12);
+ if(state.players[id]){
+   Object.assign(state.players[id],{name,peerId,connected:true,lastSeen:now()});
+ }else{
+   let n=Object.keys(state.players).length;
+   let spectating=state.phase==='play'||state.phase==='meeting';
+   state.players[id]={
+     id,peerId,name,color:COLORS[n%10],x:SPAWN.x+(n%5)*36-72,y:SPAWN.y+Math.floor(n/5)*60,
+     alive:!spectating,spectator:spectating,connected:true,
+     role:spectating?'Spectator':'Crewmate',disguise:null,shield:false,yaw:0,moving:false,speed:0,
+     lastSeen:now(),input:{x:0,y:0},tasks:[],taskIndex:-1,taskStartedAt:0,
+     nextKill:0,nextAbility:0,nextEmergency:0,emergencies:1,shiftUntil:0,ventUntil:0
+   };
+ }
+}
+function send(d){isHost?handleHostData(myId,d):hostConn&&hostConn.open&&hostConn.send(d)}
+function clientStateFor(viewerId){
+ // Never send the host's full authoritative state to every player.
+ const copy=JSON.parse(JSON.stringify(state));
+ const viewer=copy.players[viewerId];
+ const viewerIsImp=isImp(viewer);
+ Object.values(copy.players).forEach(p=>{
+   if(p.id===viewerId)return;
+   if(copy.phase!=='over'&&!(viewerIsImp&&isImp(p)))p.role='Unknown';
+   // Tasks and task progress are private to their owner.
+   p.tasks=[];p.taskIndex=-1;p.taskStartedAt=0;
+   p.input={x:0,y:0};
+ });
+ return copy;
+}
+function broadcast(){
+ me=state.players[myId];
+ Object.entries(conns).forEach(([viewerId,c])=>{
+   if(c.open)c.send({type:'state',state:clientStateFor(viewerId)});
+ });
+ onState();
+}
+function onState(){
+ me=state.players[myId];if(!me)return;
+ connectVoiceToAll();
+ if(state.phase!==lastPhase){
+   if(state.phase==='meeting'){beep(180,0.5,'square',0.12);setTimeout(()=>beep(180,0.5,'square',0.12),350);}
+   if(state.phase==='play'&&lastPhase==='lobby')beep(660,0.2);
+   if(state.phase==='over')beep(880,0.4);
+   lastPhase=state.phase;lastActionSig='';lastVoteSig='';
+ }
+ if(state.bodies.length>lastBodies)beep(110,0.35,'sawtooth',0.12);
+ lastBodies=state.bodies.length;
+ state.effects.forEach(e=>{
+   if(!seenEffects.has(e.id)){
+     seenEffects.add(e.id);spawnEffect(e);
+     if(e.type==='kill'){beep(90,0.3,'sawtooth',0.14);if(me&&dist(me,e)<220)shake=0.35;}
+   }
+ });
+ $('banner').textContent=state.banner||'';
+ updateVoiceButtons();renderHUD();if(devMode)renderDevPanel();
+}
+
+// ---------- host logic ----------
+function startGame(){
+ if(!isHost)return;
+ let ids=Object.keys(state.players).filter(id=>state.players[id].connected&&!state.players[id].spectator);
+ if(ids.length<(devMode?1:3)){alert('Need '+(devMode?'1':'3+')+' connected non-spectator players');return;}
+ ids.sort(()=>Math.random()-0.5);
+ let impCount=ids.length>=7?2:1;
+ let crewRoles=['Engineer','Scientist','Guardian Angel','Tracker'];
+ ids.forEach((id,i)=>{
+   let p=state.players[id];
+   let role=i<impCount?(i===0&&ids.length>=4?'Shapeshifter':'Impostor'):(crewRoles[i-impCount]||'Crewmate');
+   let spots=[...TASK_SPOTS].sort(()=>Math.random()-0.5).slice(0,3);
+   Object.assign(p,{
+     alive:true,spectator:false,role,disguise:null,shield:false,
+     x:SPAWN.x+(i%5)*44-88,y:SPAWN.y+Math.floor(i/5)*70-30,
+     tasks:isImp({role})?[]:spots.map(s=>({...s,done:false})),
+     taskIndex:-1,taskStartedAt:0,nextKill:now()+10000,nextAbility:0,
+     nextEmergency:0,emergencies:1,shiftUntil:0,ventUntil:0
+   });
+ });
+ Object.values(state.players).forEach(p=>{
+   if(!ids.includes(p.id)){p.tasks=[];if(!p.spectator)p.alive=false;}
+ });
+ Object.assign(state,{phase:'play',bodies:[],votes:{},winner:'',sabotage:null,effects:[],banner:'',tasksDone:0,meetingEndsAt:0});
+ state.tasksTotal=ids.reduce((a,id)=>a+state.players[id].tasks.length,0);
+ broadcast();
+}
+function toLobby(){
+ if(!isHost)return;
+ Object.assign(state,{phase:'lobby',winner:'',banner:'',bodies:[],sabotage:null,votes:{},meetingEndsAt:0});
+ Object.values(state.players).forEach(p=>{p.alive=!p.spectator;p.disguise=null;p.shield=false;});
+ broadcast();
+}
+function recalcTasks(){
+ if(state.phase!=='play')return;
+ let remaining=Object.values(state.players)
+   .filter(p=>p.connected&&!isImp(p))
+   .reduce((a,p)=>a+p.tasks.filter(t=>!t.done).length,0);
+ state.tasksTotal=state.tasksDone+remaining;
+}
+function doorOpen(d){
+ return Object.values(state.players).some(p=>p.connected&&p.alive&&dist(p,d)<78);
+}
+function onFloor(x,y){
+ return FLOORS.some(([fx,fy,fw,fh])=>x>=fx&&x<=fx+fw&&y>=fy&&y<=fy+fh);
+}
+function collides(x,y){
+ if(devMode&&devNoclip)return x<20||x>MAP_W-20||y<20||y>MAP_H-20;
+ const r=PLAYER_RADIUS;
+ if(!(onFloor(x-r,y)&&onFloor(x+r,y)&&onFloor(x,y-r)&&onFloor(x,y+r)))return true;
+ // Hull and bulkheads block movement except at designed doorway gaps.
+ for(const w of (window._orionSolidWalls||[])){
+   if(w.v){if(Math.abs(x-w.coord)<r+3&&y>w.start-r&&y<w.end+r)return true;}
+   else if(Math.abs(y-w.coord)<r+3&&x>w.start-r&&x<w.end+r)return true;
+ }
+ for(const d of DOORS){
+   if(doorOpen(d))continue;
+   const hit=d.v?(Math.abs(x-d.x)<r+4&&Math.abs(y-d.y)<31)
+                 :(Math.abs(x-d.x)<31&&Math.abs(y-d.y)<r+4);
+   if(hit)return true;
+ }
+ // Circle-vs-circle and circle-vs-rectangle checks stop players clipping through props.
+ for(const o of FURNITURE_COLLIDERS){
+   if(o.type==='circle'){
+     const rr=r+o.r,dx=x-o.x,dy=y-o.y;
+     if(dx*dx+dy*dy<rr*rr)return true;
+   }else{
+     const dx=Math.max(Math.abs(x-o.x)-o.hx,0),dy=Math.max(Math.abs(y-o.y)-o.hy,0);
+     if(dx*dx+dy*dy<r*r)return true;
+   }
+ }
+ return false;
+}
+function handleHostData(id,d){
+ let p=state.players[id];if(!p)return;
+ p.lastSeen=now();p.connected=true;
+ if(d.type==='ping')return;
+ if(d.type==='setSpectator'&&state.phase==='lobby'){
+   p.spectator=!!d.value;p.alive=!p.spectator;p.role=p.spectator?'Spectator':'Crewmate';broadcast();return;
+ }
+ if(d.type==='input'){
+   let len=Math.hypot(d.x,d.y),clamp=Math.min(1,len);
+   p.input=len?{x:d.x/len*clamp,y:d.y/len*clamp}:{x:0,y:0};
+   p.yaw=d.yaw||0;return;
+ }
+ if(state.phase!=='play'&&d.type!=='vote')return;
+
+ if(d.type==='taskStart'&&!isImp(p)){
+   let t=p.tasks[d.index];
+   if(t&&!t.done&&dist(p,t)<78){p.taskIndex=d.index;p.taskStartedAt=now();}
+ }
+ if(d.type==='taskComplete'&&!isImp(p)){
+   let t=p.tasks[d.index];
+   if(t&&!t.done&&p.taskIndex===d.index&&dist(p,t)<82&&now()-p.taskStartedAt>=2800){
+     t.done=true;p.taskIndex=-1;state.tasksDone++;addEffect(p,'task');checkWin();
+   }
+ }
+ if(d.type==='kill'){
+   let t=state.players[d.target];
+   if(p.alive&&isImp(p)&&t&&t.alive&&!isImp(t)&&dist(p,t)<58&&now()>=p.nextKill){
+     p.nextKill=now()+18000;
+     if(t.shield){t.shield=false;addEffect(t,'shield');}
+     else{t.alive=false;state.bodies.push({x:t.x,y:t.y,color:t.color,name:t.name});addEffect(t,'kill');}
+     checkWin();
+   }
+ }
+ if(d.type==='report'&&p.alive&&state.bodies.some(b=>dist(p,b)<65))startMeeting('🚨 BODY REPORTED 🚨');
+ if(d.type==='emergency'&&p.alive&&p.emergencies>0&&now()>=p.nextEmergency&&state.sabotage?.type!=='reactor'){
+   p.emergencies--;p.nextEmergency=now()+20000;startMeeting('🚨 EMERGENCY MEETING 🚨');
+ }
+ if(d.type==='vote'&&state.phase==='meeting'){
+   if(!p.alive||state.votes[id])return;
+   if(d.target!=='skip'&&!state.players[d.target]?.alive)return;
+   state.votes[id]=d.target;
+   let alive=Object.values(state.players).filter(x=>x.alive&&x.connected);
+   if(Object.keys(state.votes).length>=alive.length)tally();
+ }
+ if(d.type==='vent'&&p.alive&&p.role==='Engineer'&&now()>=p.nextAbility){
+   let v=[...VENTS].sort((a,b)=>dist(p,a)-dist(p,b))[0];
+   if(dist(p,v)<65){
+     let n=VENTS[(VENTS.indexOf(v)+1)%VENTS.length];
+     p.ventUntil=now()+900;p.nextAbility=now()+8000;addEffect(p,'vent');
+     setTimeout(()=>{p.x=n.x;p.y=n.y;addEffect(p,'vent');broadcast();},450);
+   }
+ }
+ if(d.type==='elevator'&&p.alive&&now()>=p.nextAbility){
+   let pad=[...ELEVATORS].sort((a,b)=>dist(p,a)-dist(p,b))[0];
+   if(dist(p,pad)<55){
+     let other=ELEVATORS.find(e=>e!==pad);
+     p.nextAbility=now()+5000;addEffect(p,'vent');
+     setTimeout(()=>{p.x=other.x;p.y=other.y;addEffect(p,'vent');broadcast();},600);
+   }
+ }
+ if(d.type==='shapeshift'&&p.alive&&p.role==='Shapeshifter'&&now()>=p.nextAbility){
+   if(p.disguise){p.disguise=null;p.shiftUntil=0;}
+   else{
+     let others=Object.values(state.players).filter(x=>x.id!==id&&x.alive);
+     let t=others[Math.floor(Math.random()*others.length)];
+     if(t){p.disguise=t.color;p.shiftUntil=now()+15000;}
+   }
+   p.nextAbility=now()+20000;
+ }
+ if(d.type==='shield'&&!p.alive&&!p.spectator&&p.role==='Guardian Angel'&&now()>=p.nextAbility){
+   let t=state.players[d.target];
+   if(t&&t.alive&&!isImp(t)){t.shield=true;p.nextAbility=now()+25000;addEffect(t,'shield');}
+ }
+ if(d.type==='sabotage'&&p.alive&&isImp(p)&&!state.sabotage&&now()>=p.nextAbility){
+   if(d.kind==='lights')state.sabotage={type:'lights',prog:0};
+   if(d.kind==='reactor')state.sabotage={type:'reactor',prog:0,endsAt:now()+45000};
+   p.nextAbility=now()+30000;state.banner='⚠️ SABOTAGE ⚠️';
+   setTimeout(()=>{if(state.banner.includes('SABOTAGE')){state.banner='';broadcast();}},2500);
+ }
+ broadcast();
+}
+function addEffect(p,type){
+ state.effects.push({id:Math.random().toString(36).slice(2),type,x:p.x,y:p.y,at:now()});
+ state.effects=state.effects.slice(-12);
+}
+function startMeeting(text){
+ state.phase='meeting';state.votes={};state.banner=text;state.meetingEndsAt=now()+30000;
+ Object.values(state.players).forEach(p=>p.input={x:0,y:0});
+}
+function tally(){
+ let c={};Object.values(state.votes).forEach(v=>c[v]=(c[v]||0)+1);
+ let s=Object.entries(c).sort((a,b)=>b[1]-a[1]);
+ let msg='No one was ejected';
+ if(s.length&&s[0][0]!=='skip'&&(!s[1]||s[0][1]>s[1][1])){
+   let e=state.players[s[0][0]];
+   if(e){e.alive=false;msg=e.name+' was '+(isImp(e)?'an Impostor':'not an Impostor');}
+ }
+ state.phase='play';state.votes={};state.bodies=[];state.banner=msg;state.meetingEndsAt=0;
+ setTimeout(()=>{if(state.banner===msg){state.banner='';broadcast();}},3500);
+ checkWin();
+}
+function checkWin(){
+ if(state.phase==='over'||state.phase==='lobby')return;
+ let alive=Object.values(state.players).filter(p=>p.alive&&p.connected);
+ let imps=alive.filter(isImp).length,crew=alive.length-imps;
+ if(state.tasksTotal&&state.tasksDone>=state.tasksTotal)endGame('Crewmates win by tasks!');
+ else if(state.phase==='play'&&imps===0)endGame('Crewmates win!');
+ else if(imps>0&&imps>=crew)endGame('Impostors win!');
+}
+function endGame(w){state.phase='over';state.winner=w;state.banner=w;state.sabotage=null;}
+
+setInterval(()=>{
+ if(!isHost)return;
+ let changed=false;
+ if(state.phase==='meeting'&&state.meetingEndsAt&&now()>=state.meetingEndsAt){tally();changed=true;}
+ Object.values(state.players).forEach(p=>{
+   if(p.connected&&!p.devBot&&now()-p.lastSeen>6000&&p.id!==myId){
+     p.connected=false;recalcTasks();checkWin();changed=true;
+   }
+   if(p.shiftUntil&&now()>p.shiftUntil){p.disguise=null;p.shiftUntil=0;changed=true;}
+   if(state.phase!=='play'||p.spectator)return;
+   let mag=Math.hypot(p.input.x,p.input.y);
+   let speed=(mag>0.92?4.75:3.25)*(p.alive?1:1.4);
+   let dx=p.input.x*speed,dy=p.input.y*speed;
+   p.moving=mag>0.08;p.speed=p.moving?speed*mag:0;
+   if(!collides(p.x+dx,p.y))p.x+=dx;
+   if(!collides(p.x,p.y+dy))p.y+=dy;
+   if(p.moving)changed=true;
+   if(state.sabotage&&p.alive&&!isImp(p)){
+     let pad=REPAIR[state.sabotage.type];
+     if(dist(p,pad)<50){
+       state.sabotage.prog++;
+       if(state.sabotage.prog>=70){
+         state.sabotage=null;state.banner='✅ Repaired';
+         setTimeout(()=>{state.banner='';broadcast();},1800);
+       }
+       changed=true;
+     }
+   }
+ });
+ if(state.sabotage?.type==='reactor'&&now()>state.sabotage.endsAt){endGame('Impostors win by reactor!');changed=true;}
+ if(changed||state.phase==='play')broadcast();
+},50);
+setInterval(()=>send({type:'ping'}),2000);
+
+// ---------- minigames ----------
+function taskFrame(title,subtitle,content){
+ const box=$('mgBox');
+ box.innerHTML=`<div class="eyebrow">ORION-1 SYSTEM TASK</div><h3>${esc(title)}</h3><p class="task-small">${esc(subtitle)}</p>${content}<div class="task-row"><button class="act" id="taskClose">CLOSE</button></div>`;
+ $('taskClose').onclick=closeTask;
+ return box;
+}
+function openTask(index){
+ if(!me?.tasks?.[index]||me.tasks[index].done)return;
+ currentTask=index;taskOpenedAt=Date.now();taskFinishPending=false;
+ if(document.pointerLockElement)document.exitPointerLock();
+ send({type:'taskStart',index});
+ const task=me.tasks[index],kind=task.kind||'download';
+ $('minigame').style.display='flex';
+ const meter=()=>'<div class="task-meter"><div id="taskProgress"></div></div>';
+ if(kind==='download'){
+   const box=taskFrame(task.name||'Upload Data','Hold TRANSFER until the data packet reaches 100%. Releasing pauses the transfer.',meter()+'<div class="task-row"><button id="holdTransfer">HOLD TO TRANSFER</button></div><p class="task-small" id="taskReadout">TRANSFER QUEUED · 0%</p>');
+   let progress=0,timer=null;
+   const stop=()=>{if(timer){clearInterval(timer);taskIntervals.delete(timer);timer=null;}};
+   $('holdTransfer').onpointerdown=e=>{e.preventDefault();if(timer)return;try{$('holdTransfer').setPointerCapture(e.pointerId)}catch(_){};timer=setInterval(()=>{progress=Math.min(100,progress+2.5);$('taskProgress').style.width=progress+'%';$('taskReadout').textContent='TRANSFERRING DATA · '+Math.floor(progress)+'%';if(progress>=100){stop();$('taskReadout').textContent='TRANSFER VERIFIED';setTimeout(finishTask,250);}},100);taskIntervals.add(timer);};
+   ['pointerup','pointercancel','lostpointercapture','pointerleave'].forEach(ev=>$('holdTransfer').addEventListener(ev,stop));
+ }else if(kind==='swipe'){
+   const box=taskFrame(task.name||'Swipe ID Card','Move the card smoothly through the reader. Land inside the green band four times.',`<div id="swipeTrack"><div id="swipeZone"></div><div id="swipeBar"></div></div><div class="task-row"><button id="swipeBtn">SWIPE CARD</button></div><p class="task-small" id="swipeStatus">SCANS ACCEPTED: 0 / 4</p>`);
+   let pos=0,dir=1,accepted=0;
+   const timer=setInterval(()=>{pos+=dir*2.1;if(pos>97||pos<0)dir*=-1;$('swipeBar').style.left=pos+'%';},25);taskIntervals.add(timer);
+   $('swipeBtn').onclick=()=>{if(pos>=42&&pos<=58){accepted++;$('swipeStatus').textContent='SCANS ACCEPTED: '+accepted+' / 4';beep(520+accepted*90,.08);if(accepted>=4){clearInterval(timer);taskIntervals.delete(timer);finishTask();}}else{beep(150,.12,'square');$('swipeStatus').textContent='BAD READ · TRY AGAIN · '+accepted+' / 4';}};
+ }else if(kind==='align'){
+   const target=38+Math.floor(Math.random()*25);
+   taskFrame(task.name||'Align Engine Output','Adjust the regulator until the needle is inside the green operating band, then keep it stable.',`<div class="task-row"><b>ENGINE FREQUENCY</b><strong id="alignValue">50%</strong></div><input class="task-slider" id="alignSlider" type="range" min="0" max="100" value="50"><div class="task-meter"><div id="taskProgress"></div></div><p class="task-small" id="alignStatus">STABILITY: NOT LOCKED</p>`);
+   let stable=0,timer=null;
+   $('alignSlider').oninput=()=>{
+     const v=Number($('alignSlider').value);$('alignValue').textContent=v+'%';
+     if(Math.abs(v-target)<=4){if(!timer)timer=setInterval(()=>{stable+=100;$('taskProgress').style.width=Math.min(100,stable/12)+'%';$('alignStatus').textContent='SIGNAL LOCK '+Math.min(100,Math.round(stable/12))+'%';if(stable>=1200){clearInterval(timer);taskIntervals.delete(timer);finishTask();}},100);taskIntervals.add(timer);}
+     else{if(timer){clearInterval(timer);taskIntervals.delete(timer);timer=null;}stable=0;$('taskProgress').style.width='0%';$('alignStatus').textContent='OUT OF BAND · ADJUST FREQUENCY';}
+   };
+ }else if(kind==='calibrate'){
+   const seq=[0,1,2,3].sort(()=>Math.random()-.5),labels=['NORTH','EAST','SOUTH','WEST'];let step=0;
+   const box=taskFrame(task.name||'Recalibrate System','Enter the calibration sequence shown on the diagnostic display.',`<div class="task-row"><b id="calSequence">${seq.map(i=>labels[i]).join(' → ')}</b></div><div class="task-grid">${labels.map((l,i)=>`<button class="act" data-dir="${i}">${l}</button>`).join('')}</div><p class="task-small" id="calStatus">INPUT 0 / 4</p>`);
+   box.querySelectorAll('[data-dir]').forEach(b=>b.onclick=()=>{if(Number(b.dataset.dir)===seq[step]){step++;b.style.borderColor='#4ade80';$('calStatus').textContent='INPUT '+step+' / 4';beep(420+step*90,.08);if(step===4)finishTask();}else{step=0;box.querySelectorAll('[data-dir]').forEach(x=>x.style.borderColor='');$('calStatus').textContent='SEQUENCE ERROR · RESET';beep(130,.18,'square');}});
+ }else if(kind==='asteroids'){
+   const targets=new Set();while(targets.size<5)targets.add(Math.floor(Math.random()*9));let cleared=0;
+   const box=taskFrame(task.name||'Clear Asteroids','Track the debris on the tactical display and destroy the five marked contacts.',`<div class="task-grid">${Array.from({length:9},(_,i)=>`<button class="task-node" data-rock="${i}">✦</button>`).join('')}</div><p class="task-small" id="rockStatus">DEBRIS CLEARED: 0 / 5</p>`);
+   box.querySelectorAll('[data-rock]').forEach(b=>b.onclick=()=>{const n=Number(b.dataset.rock);if(b.disabled)return;if(targets.has(n)){b.disabled=true;b.textContent='×';b.style.background='#166534';cleared++;$('rockStatus').textContent='DEBRIS CLEARED: '+cleared+' / 5';beep(520+cleared*60,.08);if(cleared===5)finishTask();}else{b.textContent='·';b.style.opacity='.35';beep(150,.09);}});
+ }else if(kind==='divert'){
+   const goal=[1,0,1,1,0],values=[0,0,0,0,0];
+   const box=taskFrame(task.name||'Divert Power','Route auxiliary power to the marked systems. Toggle each breaker until its indicator matches the target.',`<div class="task-row"><b>TARGET</b>${goal.map(v=>`<span>${v?'🟢 ON':'⚫ OFF'}</span>`).join(' ')}</div><div class="task-grid">${values.map((v,i)=>`<button class="task-switch" data-switch="${i}">BUS ${i+1}<br>OFF</button>`).join('')}</div><p class="task-small" id="powerStatus">POWER ROUTING INCOMPLETE</p>`);
+   const update=()=>{const ok=values.every((v,i)=>v===goal[i]);$('powerStatus').textContent=ok?'POWER ROUTED · SYSTEM READY':'MATCH ALL FIVE BREAKERS';if(ok)finishTask();};
+   box.querySelectorAll('[data-switch]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.switch);values[i]=1-values[i];b.classList.toggle('on',!!values[i]);b.innerHTML='BUS '+(i+1)+'<br>'+(values[i]?'ON':'OFF');update();});
+ }else if(kind==='shields'){
+   const colors=['RED','BLUE','GOLD','GREEN'],seq=Array.from({length:5},()=>Math.floor(Math.random()*4));let step=0;
+   const box=taskFrame(task.name||'Prime Shields','Memorize the shield sequence, then repeat it on the control panel.',`<div class="task-row"><b id="shieldPrompt">SEQUENCE: ${seq.map(i=>colors[i]).join(' · ')}</b></div><div class="task-grid">${colors.map((c,i)=>`<button class="task-node" data-shield="${i}" style="background:${['#991b1b','#1d4ed8','#a16207','#166534'][i]}">${c}</button>`).join('')}</div><p class="task-small" id="shieldStatus">WAIT FOR SEQUENCE · 5 INPUTS</p>`);
+   box.querySelectorAll('[data-shield]').forEach(b=>b.disabled=true);
+   const reveal=setTimeout(()=>{box.querySelectorAll('[data-shield]').forEach(b=>b.disabled=false);$('shieldPrompt').textContent='REPEAT THE SEQUENCE';$('shieldStatus').textContent='INPUT 0 / 5';},1900);
+   // Keep the reveal timeout cancellable through the shared task interval set.
+   taskIntervals.add({clear:()=>clearTimeout(reveal)});
+   box.querySelectorAll('[data-shield]').forEach(b=>b.onclick=()=>{if(Number(b.dataset.shield)===seq[step]){step++;$('shieldStatus').textContent='INPUT '+step+' / 5';beep(460+step*70,.08);if(step===5)finishTask();}else{step=0;$('shieldStatus').textContent='WRONG SEQUENCE · START AGAIN';beep(140,.15,'square');}});
+ }else if(kind==='navigation'){
+   const seq=[2,0,3,1],names=['VEGA','SIRIUS','LYRA','ORION'];let step=0;
+   const box=taskFrame(task.name||'Chart Course','Set the navigation route by selecting the beacon sequence from the nav computer.',`<div class="task-row"><b>ROUTE:</b> ${seq.map(i=>names[i]).join(' → ')}</div><div class="task-grid">${names.map((n,i)=>`<button class="act" data-beacon="${i}">${n}</button>`).join('')}</div><p class="task-small" id="navStatus">WAYPOINT 0 / 4</p>`);
+   box.querySelectorAll('[data-beacon]').forEach(b=>b.onclick=()=>{if(Number(b.dataset.beacon)===seq[step]){step++;b.disabled=true;$('navStatus').textContent='WAYPOINT '+step+' / 4';if(step===4)finishTask();}else{step=0;box.querySelectorAll('[data-beacon]').forEach(x=>x.disabled=false);$('navStatus').textContent='ROUTE ERROR · RESTART';beep(140,.12,'square');}});
+ }else if(kind==='filter'){
+   const goal=[28+Math.floor(Math.random()*40),28+Math.floor(Math.random()*40),28+Math.floor(Math.random()*40)];
+   const box=taskFrame(task.name||'Clean O2 Filter','Set each filter pressure to the green service value to flush the oxygen system.',goal.map((v,i)=>`<label class="field-label">FILTER ${i+1} <b id="filterVal${i}">50</b></label><input class="task-slider" data-filter="${i}" type="range" min="0" max="100" value="50">`).join('')+'<p class="task-small" id="filterStatus">MATCH ALL FILTER PRESSURES</p>');
+   let flushTimer=null;
+   const update=()=>{const vals=[...box.querySelectorAll('[data-filter]')].map((el,i)=>{ $('filterVal'+i).textContent=el.value;return Number(el.value);});if(vals.every((v,i)=>Math.abs(v-goal[i])<=3)){ $('filterStatus').textContent='PRESSURES STABLE · FLUSHING';if(!flushTimer){flushTimer=setTimeout(finishTask,450);taskIntervals.add({clear:()=>clearTimeout(flushTimer)});}}else{if(flushTimer){clearTimeout(flushTimer);flushTimer=null;for(const item of taskIntervals){if(item&&typeof item==='object'&&item.clear){item.clear();taskIntervals.delete(item);break;}}}$('filterStatus').textContent='ADJUST UNTIL ALL THREE ARE IN RANGE';}};
+   box.querySelectorAll('[data-filter]').forEach(el=>el.oninput=update);
+ }else if(kind==='fuel'){
+   const box=taskFrame(task.name||'Fuel Engine','Hold the coupling control to fill each fuel cell to the green line.',`<div class="task-meter"><div id="fuel1"></div></div><div class="task-meter"><div id="fuel2"></div></div><div class="task-meter"><div id="fuel3"></div></div><button id="fuelHold">HOLD FUEL COUPLING</button><p class="task-small" id="fuelStatus">CELL 1 / 3 · 0%</p>`);
+   let cell=0,progress=0,timer=null;
+   const stop=()=>{if(timer){clearInterval(timer);taskIntervals.delete(timer);timer=null;}};
+   $('fuelHold').onpointerdown=e=>{e.preventDefault();if(timer)return;try{$('fuelHold').setPointerCapture(e.pointerId)}catch(_){};timer=setInterval(()=>{progress=Math.min(100,progress+3);$('fuel'+(cell+1)).style.width=progress+'%';$('fuelStatus').textContent='CELL '+(cell+1)+' / 3 · '+Math.round(progress)+'%';if(progress>=100){cell++;progress=0;stop();if(cell===3)finishTask();else $('fuelStatus').textContent='CELL '+(cell+1)+' / 3 · READY';}},100);taskIntervals.add(timer);};
+   ['pointerup','pointercancel','lostpointercapture','pointerleave'].forEach(ev=>$('fuelHold').addEventListener(ev,stop));
+ }else if(kind==='scan'){
+   const box=taskFrame(task.name||'Submit Scan','Stand by while the medical scanner completes a full-body diagnostic sweep.',meter()+'<button id="scanStart">START SCAN</button><p class="task-small" id="scanStatus">SCANNER STANDBY</p>');
+   let timer=null,progress=0;
+   $('scanStart').onclick=()=>{if(timer)return;$('scanStatus').textContent='SCANNING · PLEASE HOLD POSITION';timer=setInterval(()=>{progress=Math.min(100,progress+2.5);$('taskProgress').style.width=progress+'%';if(progress>=100){clearInterval(timer);taskIntervals.delete(timer);timer=null;$('scanStatus').textContent='SCAN COMPLETE · CREW ID VERIFIED';finishTask();}},100);taskIntervals.add(timer);};
+ }
+}
+function closeTask(){
+ taskIntervals.forEach(t=>{try{if(typeof t==='number')clearInterval(t);else t?.clear?.();}catch(_){}});taskIntervals.clear();
+ $('minigame').style.display='none';currentTask=-1;taskOpenedAt=0;taskFinishPending=false;updateLookHint();
+}
+function finishTask(){
+ if(currentTask<0||taskFinishPending)return;
+ const wait=Math.max(0,3000-(Date.now()-taskOpenedAt));
+ if(wait>0){
+   taskFinishPending=true;
+   const timeout=setTimeout(()=>{taskFinishPending=false;finishTask();},wait);
+   taskIntervals.add({clear:()=>clearTimeout(timeout)});
+   const status=$('mgBox').querySelector('.task-small');if(status)status.textContent='TASK COMPLETE · VERIFYING SYSTEM RESPONSE…';
+   return;
+ }
+ beep(880,0.2);send({type:'taskComplete',index:currentTask});closeTask();
+}
+
+// ---------- UI ----------
+function nearest(r){return Object.values(state.players).filter(p=>p.id!==myId&&p.alive&&p.connected&&dist(me,p)<r).sort((a,b)=>dist(me,a)-dist(me,b))[0]}
+function nearTaskIndex(){
+ if(!me||isImp(me))return -1;
+ return me.tasks.findIndex(t=>!t.done&&dist(me,t)<78);
+}
+function renderHUD(){
+ if(!me)return;
+ let sab=state.sabotage?`<span class="hud-chip">⚠ ${esc(state.sabotage.type)} ${state.sabotage.type==='reactor'?cooldown(state.sabotage.endsAt)+'s':''} · ${Math.floor(state.sabotage.prog/70*100)}%</span>`:'';
+ let meeting=state.phase==='meeting'?`<span class="hud-chip">VOTE ${cooldown(state.meetingEndsAt)}s</span>`:'';
+ let roster=Object.values(state.players).map(p=>`${p.connected?'●':'○'} ${esc(p.name)}${p.alive?'':' ✕'}`).join('　');
+ $('hud').innerHTML=`<div class="hud-strip"><div class="hud-main"><span class="hud-brand">ORION-1</span><span class="hud-chip" id="voiceState">MIC OFFLINE · VOICE ON</span><span class="hud-chip">ROOM <b>${esc(state.roomCode||localStorage.getItem('sus-room')||'')}</b></span><span class="hud-chip">${String(state.phase).toUpperCase()}</span><span class="hud-chip">ROLE <b>${esc(me.role)}</b>${me.alive?'':' 👻'}</span><span class="hud-chip">TASKS <b>${state.tasksDone}/${state.tasksTotal}</b></span>${sab}${meeting}</div><div class="hud-players">${roster}</div></div>`;
+ updateVoiceButtons();renderActions();renderVote();
+}
+function cycleFollow(){
+ let alive=Object.values(state.players).filter(p=>p.alive&&p.id!==myId);
+ if(!alive.length){followTarget=null;return;}
+ let i=alive.findIndex(p=>p.id===followTarget);
+ followTarget=alive[(i+1)%alive.length].id;
+ beep(700,0.08);
+}
+function renderActions(){
+ if(!me)return;
+ let nt=nearTaskIndex();
+ let sig=[state.phase,me.role,me.alive,me.spectator,cooldown(me.nextKill),cooldown(me.nextAbility),
+   state.bodies.some(b=>dist(me,b)<65),!!state.sabotage,musicOn,isHost,nt,
+   ELEVATORS.some(e=>dist(me,e)<55),followTarget].join('|');
+ if(sig===lastActionSig)return;
+ lastActionSig=sig;
+ let h=`<button class="act" onclick="toggleMusic()">${musicOn?'🔇':'🎵'} [G]</button><button class="act" onclick="toggleMicMute()">${micMuted?'🎙️ MUTED':'🎙️ MIC'} [M]</button><button class="act" onclick="toggleDeafen()">${voiceDeafened?'🔕 DEAFENED':'🔊 VOICE'} [N]</button>`;
+ if(state.phase==='lobby'){
+   h+=`<button class="act" onclick="send({type:'setSpectator',value:${!me.spectator}});lastActionSig=''">${me.spectator?'Join as Player':'Spectate'}</button>`;
+   h+=isHost?`<button onclick="startGame()">▶ START (${Object.values(state.players).filter(p=>p.connected&&!p.spectator).length}/10)</button>`
+             :'<button class="act">Waiting for host</button>';
+ }else if(state.phase==='over'){
+   h+=isHost?`<button onclick="startGame()">🔁 Play Again</button><button class="act" onclick="toLobby()">Lobby</button>`
+             :'<button class="act">Waiting for host</button>';
+ }else if(state.phase==='play'){
+   if(!me.alive||me.spectator)h+=`<button class="act" onclick="cycleFollow();lastActionSig=''">👁️ Follow ${followTarget?esc(state.players[followTarget]?.name||''):''}</button>`;
+   if(nt>=0&&me.alive)h+=`<button onclick="openTask(${nt})">🛠️ Do Task [E]</button>`;
+   if(me.alive&&isImp(me))h+=`<button class="act" onclick="doKill()">🔪 Kill [Q] ${cooldown(me.nextKill)||''}</button>`;
+   if(me.alive&&me.role==='Shapeshifter')h+=`<button class="act" onclick="send({type:'shapeshift'})">🎭 Shift [Z] ${cooldown(me.nextAbility)||''}</button>`;
+   if(me.alive&&isImp(me)&&!state.sabotage)h+=`<button class="act" onclick="send({type:'sabotage',kind:'lights'})">💡 Lights [1]</button><button class="act" onclick="send({type:'sabotage',kind:'reactor'})">☢️ Reactor [2]</button>`;
+   if(me.alive&&me.role==='Engineer')h+=`<button class="act" onclick="send({type:'vent'})">🕳️ Vent [V] ${cooldown(me.nextAbility)||''}</button>`;
+   if(me.alive&&ELEVATORS.some(e=>dist(me,e)<55))h+=`<button class="act" onclick="send({type:'elevator'})">🛗 Elevator [E]</button>`;
+   if(me.alive&&me.role==='Scientist')h+=`<button class="act" onclick="alert(Object.values(state.players).map(p=>p.name+': '+(p.alive?'Alive':'Dead')).join('\\n'))">❤️ Vitals</button>`;
+   if(me.alive&&me.role==='Tracker')h+=`<button class="act" onclick="let t=nearest(9999);if(t){trackTarget=t.id;alert('Tracking '+t.name)}">📍 Track</button>`;
+   if(!me.alive&&!me.spectator&&me.role==='Guardian Angel')h+=`<button class="act" onclick="let t=nearest(9999);if(t)send({type:'shield',target:t.id})">🛡️ Shield ${cooldown(me.nextAbility)||''}</button>`;
+   if(me.alive)h+=`<button class="act" onclick="send({type:'emergency'})">🚨 [SPACE] (${me.emergencies})</button>`;
+   if(me.alive&&state.bodies.some(b=>dist(me,b)<65))h+=`<button onclick="send({type:'report'})">📢 REPORT [R]</button>`;
+ }
+ $('actions').innerHTML=h;
+}
+function doKill(){let t=nearest(58);if(t)send({type:'kill',target:t.id});else beep(160,0.1);}
+function interact(){if(!me||state.phase!=='play'||!me.alive)return;const nt=nearTaskIndex();if(nt>=0){openTask(nt);return;}if(ELEVATORS.some(e=>dist(me,e)<55)){send({type:'elevator'});return;}beep(170,.07);}
+function reportNearestBody(){if(!me||!me.alive)return;if(state.bodies.some(b=>dist(me,b)<65))send({type:'report'});else beep(170,.07);}
+function toggleShortcutPanel(force){const panel=$('shortcutPanel');if(!panel)return;const open=typeof force==='boolean'?force:panel.style.display!=='block';panel.style.display=open?'block':'none';if(open&&document.pointerLockElement)document.exitPointerLock();updateLookHint();}
+function renderVote(){
+ if(!me)return;
+ let sig=state.phase+'|'+me.alive+'|'+(state.votes[myId]||'')+'|'+Object.values(state.players).map(p=>p.alive).join('');
+ if(sig===lastVoteSig)return;
+ lastVoteSig=sig;
+ let v=$('vote');v.innerHTML='';
+ if(state.phase!=='meeting')return;
+ if(!me.alive){v.innerHTML='<h4>Ghosts and spectators cannot vote</h4>';return;}
+ if(state.votes[myId]){v.innerHTML='<h4>Vote locked, waiting...</h4>';return;}
+ v.innerHTML='<h4>Vote out:</h4>';
+ Object.values(state.players).filter(p=>p.alive).forEach(p=>{
+   let b=document.createElement('button');
+   b.style.background=p.color;b.textContent=p.name;
+   b.onclick=()=>send({type:'vote',target:p.id});
+   v.appendChild(b);
+ });
+ let skip=document.createElement('button');
+ skip.className='act';skip.textContent='Skip';
+ skip.onclick=()=>send({type:'vote',target:'skip'});
+ v.appendChild(skip);
+}
+// ---------- controls ----------
+function inputToMap(ix,iy){
+ let sin=Math.sin(yaw),cos=Math.cos(yaw);
+ return{x:ix*cos+iy*sin,y:-ix*sin+iy*cos};
+}
+let joyTouch=null,lookTouch=null,keys={},mouseLook=null,pointerLocked=false;
+const taskIntervals=new Set();
+function updateLookHint(){
+ const hint=$('lookHint');if(!hint)return;
+ const desktop=!window.matchMedia('(pointer:coarse)').matches;
+ hint.style.display=desktop&&$('game').style.display!=='none'&&!pointerLocked&&$('minigame').style.display!=='flex'&&$('shortcutPanel')?.style.display!=='block'?'block':'none';
+}
+function requestMouseLock(){
+ if(!renderer?.domElement||window.matchMedia('(pointer:coarse)').matches||$('minigame').style.display==='flex'||$('shortcutPanel')?.style.display==='block')return;
+ try{renderer.domElement.focus({preventScroll:true});}catch(_){try{renderer.domElement.focus();}catch(__){}}
+ try{const result=renderer.domElement.requestPointerLock();if(result?.catch)result.catch(()=>{updateLookHint();});}catch(_){updateLookHint();}
+}
+document.addEventListener('pointerlockchange',()=>{
+ pointerLocked=document.pointerLockElement===renderer?.domElement;
+ mouseLook=null;
+ if(!pointerLocked)keys={};
+ updateLookHint();
+});
+addEventListener('keydown',e=>{
+ const target=e.target,typing=target&&(target.matches?.('input,textarea,select,button,a,[role=button]')||target.isContentEditable);if(typing)return;
+ const key=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(key))e.preventDefault();keys[key]=true;
+ if(e.repeat||$('minigame').style.display==='flex')return;
+ if(key==='h'){toggleShortcutPanel();return;}if(key==='f2'&&devMode){e.preventDefault();toggleDevPanel();return;}
+ if(key==='m'){toggleMicMute();return;}if(key==='n'){toggleDeafen();return;}if(key==='g'){toggleMusic();return;}
+ if(!me||state.phase!=='play')return;
+ if(key==='e'){interact();return;}if(key==='q'&&me.alive&&isImp(me)){doKill();return;}if(key==='r'&&me.alive){reportNearestBody();return;}
+ if(key===' '&&me.alive){send({type:'emergency'});return;}if(key==='v'&&me.alive&&me.role==='Engineer'){send({type:'vent'});return;}
+ if(key==='1'&&me.alive&&isImp(me)&&!state.sabotage){send({type:'sabotage',kind:'lights'});return;}if(key==='2'&&me.alive&&isImp(me)&&!state.sabotage){send({type:'sabotage',kind:'reactor'});return;}
+ if(key==='z'&&me.alive&&me.role==='Shapeshifter'){send({type:'shapeshift'});return;}if(key==='c'&&(!me.alive||me.spectator)){cycleFollow();lastActionSig='';renderActions();return;}
+});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+addEventListener('mousedown',e=>{
+ if(e.target.closest('button,input,#minigame,#devPanel,#shortcutPanel'))return;
+ if(!pointerLocked)mouseLook={x:e.clientX,y:e.clientY};
+});
+addEventListener('mousemove',e=>{
+ if(pointerLocked){yaw-=e.movementX*0.0027;pitch=Math.max(-1.05,Math.min(1.05,pitch-e.movementY*0.0027));return;}
+ if(!mouseLook)return;
+ yaw-=(e.clientX-mouseLook.x)*0.005;pitch=Math.max(-1.05,Math.min(1.05,pitch-(e.clientY-mouseLook.y)*0.005));
+ mouseLook={x:e.clientX,y:e.clientY};
+});
+addEventListener('mouseup',()=>mouseLook=null);
+addEventListener('touchstart',e=>{
+ for(let t of e.changedTouches){
+   if(t.target.closest('button,input,#minigame'))continue;
+   if(t.clientX<innerWidth*0.42&&!joyTouch)joyTouch={id:t.identifier,x:t.clientX,y:t.clientY};
+   else if(!lookTouch)lookTouch={id:t.identifier,x:t.clientX,y:t.clientY};
+ }
+},{passive:true});
+addEventListener('touchmove',e=>{
+ for(let t of e.changedTouches){
+   if(joyTouch&&t.identifier===joyTouch.id){
+     let dx=t.clientX-joyTouch.x,dy=t.clientY-joyTouch.y;
+     let len=Math.hypot(dx,dy),max=48;
+     if(len>max){dx*=max/len;dy*=max/len;}
+     $('nub').style.transform=`translate(${dx}px,${dy}px)`;
+     moveVec=inputToMap(dx/max,dy/max);
+   }
+   if(lookTouch&&t.identifier===lookTouch.id){
+     yaw-=(t.clientX-lookTouch.x)*0.005;
+     pitch=Math.max(-1.1,Math.min(1.1,pitch-(t.clientY-lookTouch.y)*0.005));
+     lookTouch.x=t.clientX;lookTouch.y=t.clientY;
+   }
+ }
+},{passive:true});
+addEventListener('touchend',e=>{
+ for(let t of e.changedTouches){
+   if(joyTouch&&t.identifier===joyTouch.id){joyTouch=null;moveVec={x:0,y:0};$('nub').style.transform='';}
+   if(lookTouch&&t.identifier===lookTouch.id)lookTouch=null;
+ }
+});
+setInterval(()=>{
+ if(!me||state.phase!=='play'||$('minigame').style.display==='flex'||(devMode&&devPanelOpen))return;
+ let ix=(keys['d']||keys['arrowright']?1:0)-(keys['a']||keys['arrowleft']?1:0);
+ let iy=(keys['s']||keys['arrowdown']?1:0)-(keys['w']||keys['arrowup']?1:0);
+ let v=(ix||iy)?inputToMap(ix,iy):{...moveVec};
+ if(keys['shift']){let l=Math.hypot(v.x,v.y)||1;v.x=v.x/l;v.y=v.y/l;}
+ send({type:'input',x:v.x,y:v.y,yaw});
+},50);
+
+// ---------- 3D ----------
+let scene,camera,renderer,meshes={},particles=[],doorMeshes=[],elevatorCabins=[];
+const MAP_SCALE=5.25; // half the map-units-per-world-unit makes the physical ship 2x larger
+function toWorld(x,y){return{x:(x-MAP_W/2)/MAP_SCALE,z:(y-MAP_H/2)/MAP_SCALE}}
+async function init3D(){
+ if(renderer)return;
+ const THREE=await import('three');window.THREE=THREE;
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x02040a);
+ scene.fog=new THREE.Fog(0x0a1020,58,410);
+ camera=new THREE.PerspectiveCamera(74,innerWidth/innerHeight,0.1,840);
+ renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));
+ renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;
+ renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ document.body.appendChild(renderer.domElement);
+ renderer.domElement.tabIndex=0;renderer.domElement.setAttribute('aria-label','ORION-1 3D game view. Click to capture mouse.');renderer.domElement.addEventListener('click',requestMouseLock);
+ updateLookHint();
+ addEventListener('resize',()=>{
+   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+   renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));
+   renderer.setSize(innerWidth,innerHeight);
+ });
+
+ const mat=(color,metalness=0.55,roughness=0.42,extra={})=>new THREE.MeshStandardMaterial({color,metalness,roughness,...extra});
+ const hullMat=mat(0x0b1120,0.72,0.55);
+ const wallMat=mat(0x26364a,0.82,0.32);
+ const wallInset=mat(0x0d1a2a,0.68,0.3);
+ const wallTrim=mat(0x64748b,0.88,0.24);
+ const cyanGlow=new THREE.MeshBasicMaterial({color:0x22d3ee});
+ const blueGlow=new THREE.MeshBasicMaterial({color:0x2563eb});
+ const amberGlow=new THREE.MeshBasicMaterial({color:0xf59e0b});
+ const whiteGlow=new THREE.MeshBasicMaterial({color:0xdbeafe});
+ const darkMat=mat(0x111827,0.7,0.36);
+ const steelMat=mat(0x64748b,0.9,0.27);
+ const consoleMat=mat(0x101827,0.88,0.28);
+ const screenMat=new THREE.MeshStandardMaterial({color:0x0b5572,emissive:0x087a9c,emissiveIntensity:1.3,metalness:0.4,roughness:0.2});
+ const plantMat=mat(0x166534,0.15,0.8);
+ const crateMat=mat(0x73533a,0.55,0.5);
+ const bedMat=mat(0xcbd5e1,0.18,0.76);
+ const tableMat=mat(0x1e40af,0.75,0.28);
+ const floorMats=ROOMS.map(r=>mat(r.color,0.72,0.4));
+ const corridorMat=mat(0x465a70,0.78,0.34);
+
+ let ambient=new THREE.AmbientLight(0x99b8dc,1.0);scene.add(ambient);window._ambient=ambient;
+ let main=new THREE.PointLight(0xddeeff,2200,300);main.position.set(0,13,0);main.castShadow=true;main.shadow.mapSize.set(1024,1024);scene.add(main);
+ let blue=new THREE.PointLight(0x2266ff,620,210);blue.position.set(-24,7,-20);scene.add(blue);
+ let emergency=new THREE.PointLight(0xff0022,0,250);emergency.position.set(0,8,0);scene.add(emergency);window._emergency=emergency;
+
+ // Scale the under-hull beyond the walkable plan so the irregular ship silhouette reads clearly.
+ let hull=new THREE.Mesh(new THREE.PlaneGeometry(328,192),hullMat);
+ hull.rotation.x=-Math.PI/2;hull.position.y=-0.18;hull.receiveShadow=true;scene.add(hull);
+
+ function addBoxWorld(x,y,z,w,h,d,material,cast=true){
+   const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+   m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;scene.add(m);return m;
+ }
+ function addBoxMap(mx,my,wPx,h,dPx,material,y=h/2){
+   const p=toWorld(mx,my);
+   return addBoxWorld(p.x,y,p.z,wPx/MAP_SCALE,h,dPx/MAP_SCALE,material);
+ }
+ function addCylinderMap(mx,my,rPx,h,material,y=h/2,segments=20){
+   const p=toWorld(mx,my);
+   const m=new THREE.Mesh(new THREE.CylinderGeometry(rPx/MAP_SCALE,rPx/MAP_SCALE,h,segments),material);
+   m.position.set(p.x,y,p.z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;
+ }
+ function addSphereMap(mx,my,rPx,material,y){
+   const p=toWorld(mx,my);const r=rPx/MAP_SCALE;
+   const m=new THREE.Mesh(new THREE.SphereGeometry(r,18,14),material);
+   m.position.set(p.x,y??r,p.z);m.castShadow=true;scene.add(m);return m;
+ }
+ function addConsole(mx,my,angle=0,width=68,screenCount=2){
+   const p=toWorld(mx,my),g=new THREE.Group();g.position.set(p.x,0,p.z);g.rotation.y=angle;scene.add(g);
+   const desk=new THREE.Mesh(new THREE.BoxGeometry(width/MAP_SCALE,0.72,22/MAP_SCALE),consoleMat);desk.position.y=0.48;desk.castShadow=true;g.add(desk);
+   const lip=new THREE.Mesh(new THREE.BoxGeometry(width/MAP_SCALE,0.08,24/MAP_SCALE),steelMat);lip.position.y=0.88;g.add(lip);
+   for(let i=0;i<screenCount;i++){
+     const sw=Math.min(22,width/screenCount-5)/MAP_SCALE;
+     const screen=new THREE.Mesh(new THREE.BoxGeometry(sw,0.62,0.11),screenMat);
+     screen.position.set(((i-(screenCount-1)/2)*(width/screenCount-3))/MAP_SCALE,1.28,-8/MAP_SCALE);g.add(screen);
+     const glow=new THREE.Mesh(new THREE.BoxGeometry(sw*0.72,0.035,0.035),cyanGlow);glow.position.set(screen.position.x,1.28,screen.position.z-0.07);g.add(glow);
+   }
+   return g;
+ }
+ function addChair(mx,my,angle=0,color=0x334155){
+   const p=toWorld(mx,my),g=new THREE.Group();g.position.set(p.x,0,p.z);g.rotation.y=angle;scene.add(g);
+   const seat=new THREE.Mesh(new THREE.CylinderGeometry(0.43,0.48,0.18,16),mat(color,0.72,0.34));seat.position.y=0.55;seat.castShadow=true;g.add(seat);
+   const back=new THREE.Mesh(new THREE.BoxGeometry(0.78,0.82,0.16),mat(color,0.72,0.34));back.position.set(0,0.98,-0.34);g.add(back);
+   const stem=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.12,0.48,10),steelMat);stem.position.y=0.27;g.add(stem);
+   const foot=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,0.08,14),darkMat);foot.position.y=0.04;g.add(foot);
+ }
+ function addCrate(mx,my,size=38){
+   const p=toWorld(mx,my),w=size/MAP_SCALE;
+   const box=addBoxWorld(p.x,0.68,p.z,w,1.36,w,crateMat);
+   const bandMat=steelMat;
+   addBoxWorld(p.x,0.68,p.z,w+0.04,0.09,0.08,bandMat,false);
+   addBoxWorld(p.x,0.68,p.z,0.08,0.09,w+0.04,bandMat,false);
+   addBoxWorld(p.x,0.68,p.z,w+0.04,0.08,0.08,bandMat,false);
+   return box;
+ }
+ function addBed(mx,my,angle=0){
+   const p=toWorld(mx,my),g=new THREE.Group();g.position.set(p.x,0,p.z);g.rotation.y=angle;scene.add(g);
+   const frame=new THREE.Mesh(new THREE.BoxGeometry(88/MAP_SCALE,0.36,42/MAP_SCALE),steelMat);frame.position.y=0.42;frame.castShadow=true;g.add(frame);
+   const mattress=new THREE.Mesh(new THREE.BoxGeometry(82/MAP_SCALE,0.22,38/MAP_SCALE),bedMat);mattress.position.y=0.68;g.add(mattress);
+   const pillow=new THREE.Mesh(new THREE.BoxGeometry(24/MAP_SCALE,0.13,34/MAP_SCALE),mat(0xe2e8f0,0.05,0.9));pillow.position.set(-28/MAP_SCALE,0.84,0);g.add(pillow);
+   const legMat=darkMat;for(const dx of [-35,35])for(const dz of [-14,14]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,0.42,8),legMat);leg.position.set(dx/MAP_SCALE,0.21,dz/MAP_SCALE);g.add(leg);}
+ }
+ function addVentDuct(mx,my,lengthPx=100,angle=0){
+   const p=toWorld(mx,my),g=new THREE.Group();g.position.set(p.x,3.78,p.z);g.rotation.y=angle;scene.add(g);
+   const pipe=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.18,lengthPx/MAP_SCALE,12),steelMat);pipe.rotation.z=Math.PI/2;pipe.castShadow=true;g.add(pipe);
+   const stripe=new THREE.Mesh(new THREE.CylinderGeometry(0.205,0.205,0.045,12),cyanGlow);stripe.rotation.z=Math.PI/2;g.add(stripe);
+ }
+
+ // Floor plates: rooms get a distinct finish; corridors get a reinforced deck.
+ CORRIDORS.forEach(([x,y,w,h])=>{
+   const c=toWorld(x+w/2,y+h/2);
+   const m=new THREE.Mesh(new THREE.PlaneGeometry(w/MAP_SCALE,h/MAP_SCALE),corridorMat);
+   m.rotation.x=-Math.PI/2;m.position.set(c.x,0.005,c.z);m.receiveShadow=true;scene.add(m);
+   // Small illuminated deck studs at corridor junctions.
+   [[x+8,y+8],[x+w-8,y+8],[x+8,y+h-8],[x+w-8,y+h-8]].forEach(([sx,sy])=>{
+     const q=toWorld(sx,sy);const stud=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.035,0.12),blueGlow);stud.position.set(q.x,0.035,q.z);scene.add(stud);
+   });
+ });
+ ROOMS.forEach((r,i)=>{
+   const c=toWorld(r.x+r.w/2,r.y+r.h/2);
+   const floor=new THREE.Mesh(new THREE.PlaneGeometry(r.w/MAP_SCALE,r.h/MAP_SCALE),floorMats[i]);
+   floor.rotation.x=-Math.PI/2;floor.position.set(c.x,0.018,c.z);floor.receiveShadow=true;scene.add(floor);
+   const inset=new THREE.Mesh(new THREE.PlaneGeometry(Math.max(0.5,(r.w-18)/MAP_SCALE),Math.max(0.5,(r.h-18)/MAP_SCALE)),mat(0x172536,0.58,0.55));
+   inset.rotation.x=-Math.PI/2;inset.position.set(c.x,0.026,c.z);inset.receiveShadow=true;scene.add(inset);
+   const edge=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry((r.w-6)/MAP_SCALE,(r.h-6)/MAP_SCALE)),new THREE.LineBasicMaterial({color:0x4dd8ed}));
+   edge.rotation.x=-Math.PI/2;edge.position.set(c.x,0.045,c.z);scene.add(edge);
+   // Floor label panel.
+   const cv=document.createElement('canvas');cv.width=512;cv.height=96;
+   const g=cv.getContext('2d');g.fillStyle='rgba(255,255,255,0.88)';g.font='bold 42px Arial';g.textAlign='center';g.fillText(r.name.toUpperCase(),256,62);
+   const label=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(7.2,r.w/MAP_SCALE*0.7),0.8),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false}));
+   label.rotation.x=-Math.PI/2;label.position.set(c.x,0.06,c.z);scene.add(label);
+   const lamp=new THREE.PointLight(0x9bdcff,62,44);lamp.position.set(c.x,4.1,c.z);scene.add(lamp);
+   // Rectangular maintenance lights suspended over each room.
+   const lightBar=new THREE.Mesh(new THREE.BoxGeometry(Math.min(8.4,r.w/MAP_SCALE*0.55),0.12,0.34),whiteGlow);lightBar.position.set(c.x,4.55,c.z);scene.add(lightBar);
+ });
+
+ // Build a true 3D perimeter from the union of all floor rectangles.
+ function mergedEdges(){
+   const xs=[...new Set(FLOORS.flatMap(a=>[a[0],a[0]+a[2]]))].sort((a,b)=>a-b);
+   const ys=[...new Set(FLOORS.flatMap(a=>[a[1],a[1]+a[3]]))].sort((a,b)=>a-b);
+   const occupied=(x,y)=>FLOORS.some(([fx,fy,fw,fh])=>x>=fx&&x<=fx+fw&&y>=fy&&y<=fy+fh);
+   let edges=[];
+   for(let yi=0;yi<ys.length-1;yi++)for(let xi=0;xi<xs.length-1;xi++){
+     const x0=xs[xi],x1=xs[xi+1],y0=ys[yi],y1=ys[yi+1];
+     if(!occupied((x0+x1)/2,(y0+y1)/2))continue;
+     if(!occupied(x0-1,(y0+y1)/2))edges.push({v:true,coord:x0,start:y0,end:y1});
+     if(!occupied(x1+1,(y0+y1)/2))edges.push({v:true,coord:x1,start:y0,end:y1});
+     if(!occupied((x0+x1)/2,y0-1))edges.push({v:false,coord:y0,start:x0,end:x1});
+     if(!occupied((x0+x1)/2,y1+1))edges.push({v:false,coord:y1,start:x0,end:x1});
+   }
+   const groups=new Map();
+   for(const e of edges){const k=(e.v?'v':'h')+':'+e.coord;if(!groups.has(k))groups.set(k,[]);groups.get(k).push([e.start,e.end,e.v,e.coord]);}
+   const out=[];
+   for(const arr of groups.values()){
+     arr.sort((a,b)=>a[0]-b[0]);let cur=null;
+     for(const e of arr){if(!cur)cur=[...e];else if(e[0]<=cur[1]+0.5)cur[1]=Math.max(cur[1],e[1]);else{out.push({start:cur[0],end:cur[1],v:cur[2],coord:cur[3]});cur=[...e];}}
+     if(cur)out.push({start:cur[0],end:cur[1],v:cur[2],coord:cur[3]});
+   }
+   return out;
+ }
+ window._orionSolidWalls=[];
+ function addWallRun(v,coord,start,end,detail=true){
+   if(end-start<2)return;
+   window._orionSolidWalls.push({v,coord,start,end});
+   const mid=(start+end)/2,len=(end-start)/MAP_SCALE,thick=0.42,height=4.65;
+   const p=v?toWorld(coord,mid):toWorld(mid,coord);
+   const mainGeom=v?new THREE.BoxGeometry(thick,height,len):new THREE.BoxGeometry(len,height,thick);
+   const wall=new THREE.Mesh(mainGeom,wallMat);wall.position.set(p.x,height/2,p.z);wall.castShadow=true;wall.receiveShadow=true;scene.add(wall);
+   const railGeom=v?new THREE.BoxGeometry(thick+0.16,0.18,len+0.08):new THREE.BoxGeometry(len+0.08,0.18,thick+0.16);
+   const base=new THREE.Mesh(railGeom,wallTrim);base.position.set(p.x,0.16,p.z);scene.add(base);
+   const cap=new THREE.Mesh(railGeom,wallTrim);cap.position.set(p.x,height-0.13,p.z);scene.add(cap);
+   const glowGeom=v?new THREE.BoxGeometry(0.045,0.055,Math.max(0.2,len-0.12)):new THREE.BoxGeometry(Math.max(0.2,len-0.12),0.055,0.045);
+   const glow=new THREE.Mesh(glowGeom,cyanGlow);glow.position.set(v?p.x+thick/2+0.035:p.x,3.9,v?p.z:p.z+thick/2+0.035);scene.add(glow);
+   if(detail&&len>1.0){
+     const panelStep=2.15,panelLen=Math.min(1.55,len*0.32),count=Math.max(1,Math.floor((len-0.25)/panelStep));
+     for(let i=0;i<count;i++){
+       const along=-len/2+(i+0.5)*len/count;
+       const faceGeom=v?new THREE.BoxGeometry(0.065,1.35,panelLen):new THREE.BoxGeometry(panelLen,1.35,0.065);
+       for(const side of [-1,1]){
+         const panel=new THREE.Mesh(faceGeom,wallInset);
+         panel.position.set(v?p.x+side*(thick/2+0.033):p.x+along,2.35,v?p.z+along:p.z+side*(thick/2+0.033));scene.add(panel);
+         const status=new THREE.Mesh(v?new THREE.BoxGeometry(0.075,0.12,0.22):new THREE.BoxGeometry(0.22,0.12,0.075),i%3===0?amberGlow:blueGlow);
+         status.position.set(v?p.x+side*(thick/2+0.08):p.x+along,1.45,v?p.z+along:p.z+side*(thick/2+0.08));scene.add(status);
+       }
+     }
+   }
+ }
+ // Exterior hull walls, with real corners and no walls across floor-to-floor joins.
+ mergedEdges().forEach(e=>{
+   let cuts=DOORS.filter(d=>d.v=== (e.v?1:0) && Math.abs((e.v?d.x:d.y)-e.coord)<8)
+     .map(d=>[d.v?d.y-25:d.x-25,d.v?d.y+25:d.x+25]);
+   let spans=[[e.start,e.end]];
+   for(const cut of cuts){const next=[];for(const a of spans){if(cut[1]<=a[0]||cut[0]>=a[1])next.push(a);else{if(cut[0]>a[0])next.push([a[0],cut[0]]);if(cut[1]<a[1])next.push([cut[1],a[1]]);}}spans=next;}
+   spans.forEach(a=>addWallRun(e.v,e.coord,a[0],a[1],true));
+ });
+
+ // Interior room-to-corridor bulkheads. Every connection retains a doorway-sized opening.
+ const shared=[];
+ function sharedEdge(v,coord,a,b){if(b-a>22)shared.push({v,coord,start:a,end:b});}
+ ROOMS.forEach(r=>CORRIDORS.forEach(c=>{
+   const [x,y,w,h]=c;
+   if(Math.abs((r.x+r.w)-x)<1||Math.abs((x+w)-r.x)<1){const a=Math.max(r.y,y),b=Math.min(r.y+r.h,y+h);if(b-a>22)sharedEdge(true,Math.abs((r.x+r.w)-x)<1?x:x+w,a,b);}
+   if(Math.abs((r.y+r.h)-y)<1||Math.abs((y+h)-r.y)<1){const a=Math.max(r.x,x),b=Math.min(r.x+r.w,x+w);if(b-a>22)sharedEdge(false,Math.abs((r.y+r.h)-y)<1?y:y+h,a,b);}
+ }));
+ for(const e of shared){
+   const matches=DOORS.filter(d=>d.v===(e.v?1:0)&&Math.abs((e.v?d.x:d.y)-e.coord)<9&&(e.v?(d.y>=e.start-10&&d.y<=e.end+10):(d.x>=e.start-10&&d.x<=e.end+10)));
+   if(matches.length)continue;
+   const gap=Math.min(60,(e.end-e.start)-10),mid=(e.start+e.end)/2;
+   addWallRun(e.v,e.coord,e.start,mid-gap/2,true);addWallRun(e.v,e.coord,mid+gap/2,e.end,true);
+ }
+
+ // Door thresholds: heavy side cheeks, illuminated frames and two sliding bulkhead leaves.
+ const doorMat=mat(0x94a3b8,0.92,0.22,{emissive:0x102a43,emissiveIntensity:0.3});
+ DOORS.forEach(d=>{
+   const p=toWorld(d.x,d.y),corr=CORRIDORS.find(([x,y,w,h])=>d.x>=x-2&&d.x<=x+w+2&&d.y>=y-2&&d.y<=y+h+2);
+   const spanPx=corr?(d.v?corr[3]:corr[2]):70;
+   const panelPx=Math.max(12,(spanPx-8)/2),side=(spanPx/2-panelPx/2)/MAP_SCALE;
+   const sideLen=Math.max(0,(spanPx- panelPx*2)/2)/MAP_SCALE;
+   // Side cheeks create a continuous, framed doorway wall.
+   if(sideLen>0.08){
+     if(d.v){addWallRun(true,d.x,d.y-spanPx/2,d.y-panelPx,true);addWallRun(true,d.x,d.y+panelPx,d.y+spanPx/2,true);}
+     else{addWallRun(false,d.y,d.x-spanPx/2,d.x-panelPx,true);addWallRun(false,d.y,d.x+panelPx,d.x+spanPx/2,true);}
+   }
+   const frameThickness=0.62,frameHeight=4.9,span=spanPx/MAP_SCALE;
+   if(d.v){
+     addBoxWorld(p.x-0.28,frameHeight/2,p.z-span/2,frameThickness,frameHeight,0.22,wallTrim);
+     addBoxWorld(p.x-0.28,frameHeight/2,p.z+span/2,frameThickness,frameHeight,0.22,wallTrim);
+     addBoxWorld(p.x-0.28,frameHeight-0.12,p.z,frameThickness,0.24,span+0.22,wallTrim);
+   }else{
+     addBoxWorld(p.x-span/2,frameHeight/2,p.z-0.28,0.22,frameHeight,frameThickness,wallTrim);
+     addBoxWorld(p.x+span/2,frameHeight/2,p.z-0.28,0.22,frameHeight,frameThickness,wallTrim);
+     addBoxWorld(p.x,frameHeight-0.12,p.z-0.28,span+0.22,0.24,frameThickness,wallTrim);
+   }
+   const leafW=panelPx/MAP_SCALE,leafH=3.7,leafT=0.16;
+   const geom=d.v?new THREE.BoxGeometry(leafT,leafH,leafW):new THREE.BoxGeometry(leafW,leafH,leafT);
+   const left=new THREE.Mesh(geom,doorMat),right=new THREE.Mesh(geom,doorMat);
+   const offset=leafW/2;
+   if(d.v){left.position.set(p.x,leafH/2,p.z-offset);right.position.set(p.x,leafH/2,p.z+offset);}
+   else{left.position.set(p.x-offset,leafH/2,p.z);right.position.set(p.x+offset,leafH/2,p.z);}
+   const stripeGeom=d.v?new THREE.BoxGeometry(0.035,0.07,leafW*0.75):new THREE.BoxGeometry(leafW*0.75,0.07,0.035);
+   const stripe1=new THREE.Mesh(stripeGeom,cyanGlow),stripe2=new THREE.Mesh(stripeGeom,cyanGlow);
+   stripe1.position.copy(left.position);stripe1.position.y=2.95;stripe2.position.copy(right.position);stripe2.position.y=2.95;scene.add(stripe1,stripe2);
+   scene.add(left,right);doorMeshes.push({d,left,right,stripe1,stripe2,open:0,base:p,offset,slide:span/2+0.2});
+ });
+
+ // Room-specific set dressing. The central walk lanes stay clear for movement and tasks.
+ // CAFETERIA: four bolted tables, seats, serving counter and overhead lights.
+ [[790,130],[970,130],[790,260],[970,260]].forEach(([x,y])=>{
+   addCylinderMap(x,y,39,0.22,tableMat,0.96,28);
+   addCylinderMap(x,y,9,0.82,steelMat,0.47,16);
+   addCylinderMap(x,y,17,0.12,darkMat,0.12,16);
+   // Two side chairs per table leave a real aisle between the cafeteria rows.
+   addChair(x-47,y,Math.PI/2,0x1e3a8a);addChair(x+47,y,-Math.PI/2,0x1e3a8a);
+ });
+ addConsole(880,91,Math.PI,118,3);addVentDuct(880,83,150,0);
+
+ // UPPER / LOWER ENGINE: turbine housings, pressure pipes and status pylons.
+ [[250,160],[370,160],[250,700],[370,700]].forEach(([x,y],i)=>{
+   addCylinderMap(x,y,31,2.8,steelMat,1.4,24);
+   addCylinderMap(x,y,23,0.16,darkMat,2.86,24);
+   const p=toWorld(x,y);const ring=new THREE.Mesh(new THREE.TorusGeometry(1.45,0.12,10,32),i%2?blueGlow:cyanGlow);ring.position.set(p.x,2.1,p.z);scene.add(ring);
+   const core=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.35,2.25,16),new THREE.MeshBasicMaterial({color:0x22d3ee,transparent:true,opacity:0.78}));core.position.set(p.x,1.55,p.z);scene.add(core);
+   addBoxMap(x+58,y,18,1.3,52,consoleMat,0.65);addBoxMap(x+58,y,12,0.12,32,amberGlow,1.35);
+ });
+ addVentDuct(310,125,180,0);addVentDuct(310,755,180,0);
+
+ // WEAPONS: central targeting turret and wall-mounted sensor stations.
+ addCylinderMap(1250,190,38,0.48,darkMat,0.55,24);
+ addCylinderMap(1250,190,23,1.15,steelMat,1.28,20);
+ const turret=addCylinderMap(1250,190,14,1.35,tableMat,2.15,18);turret.rotation.z=0.25;
+ addBoxMap(1200,145,50,0.75,18,consoleMat,0.38);addConsole(1290,245,Math.PI,94,3);
+ const weaponRing=new THREE.Mesh(new THREE.TorusGeometry(1.9,0.08,8,32),blueGlow);{const q=toWorld(1250,190);weaponRing.position.set(q.x,2.85,q.z);weaponRing.rotation.x=Math.PI/2;scene.add(weaponRing);}
+
+ // REACTOR: twin power columns, cable trays and the glowing central core.
+ [385,505].forEach((y,i)=>{
+   addCylinderMap(155,y,25,3.3,steelMat,1.65,24);
+   addCylinderMap(155,y,18,0.2,darkMat,3.34,24);
+   const q=toWorld(155,y);const glow=new THREE.Mesh(new THREE.TorusGeometry(1.25,0.13,10,28),i?amberGlow:cyanGlow);glow.position.set(q.x,2.2,q.z);scene.add(glow);
+   addBoxMap(245,y,45,1.7,26,consoleMat,0.85);addBoxMap(245,y,38,0.1,16,i?amberGlow:screenMat,1.76);
+ });
+ let core=new THREE.Mesh(new THREE.CylinderGeometry(0.75,0.75,4.6,28),new THREE.MeshBasicMaterial({color:0x00ffcc,transparent:true,opacity:0.68}));
+ let cp=toWorld(150,445);core.position.set(cp.x,2.3,cp.z);scene.add(core);window._core=core;
+ const coreHalo=new THREE.Mesh(new THREE.TorusGeometry(1.45,0.1,10,40),cyanGlow);coreHalo.rotation.x=Math.PI/2;coreHalo.position.set(cp.x,0.24,cp.z);scene.add(coreHalo);
+ addVentDuct(150,360,130,Math.PI/2);
+
+ // SECURITY: bank of CCTV screens and a compact operator desk.
+ addConsole(465,394,0,130,5);addChair(465,440,0,0x334155);
+ [[520,430],[520,462],[520,494],[520,526]].forEach(([x,y])=>{addBoxMap(x,y,22,1.1,12,darkMat,0.55);addBoxMap(x,y,17,0.52,2,screenMat,1.36);});
+
+ // MEDBAY: two treatment beds, scanner arch and medical cabinets.
+ addBed(635,402,Math.PI/2);addBed(735,402,Math.PI/2);
+ addCylinderMap(685,500,23,1.2,steelMat,0.6,20);addCylinderMap(685,500,16,0.12,cyanGlow,1.24,20);
+ addConsole(685,350,0,105,3);
+ addBoxMap(610,525,30,1.8,24,bedMat,0.9);addBoxMap(760,525,30,1.8,24,bedMat,0.9);
+
+ // ADMIN: central holographic table, filing cabinets and data terminals.
+ addCylinderMap(970,470,44,0.25,steelMat,0.88,32);
+ addCylinderMap(970,470,31,0.06,screenMat,1.04,32);
+ const adminHolo=new THREE.Mesh(new THREE.CylinderGeometry(0.75,0.9,0.95,24),new THREE.MeshBasicMaterial({color:0x22d3ee,transparent:true,opacity:0.23}));{const q=toWorld(970,470);adminHolo.position.set(q.x,1.58,q.z);scene.add(adminHolo);}
+ addConsole(900,420,Math.PI/2,76,3);addConsole(1040,420,-Math.PI/2,76,3);
+ [[890,535],[930,535],[1010,535],[1050,535]].forEach(([x,y])=>addBoxMap(x,y,24,1.9,24,steelMat,0.95));
+
+ // O2: oxygen canisters, plant bed and wall monitors.
+ [1190,1230,1270].forEach((x,i)=>{
+   addCylinderMap(x,390,13,2.5,steelMat,1.25,18);addCylinderMap(x,390,9,0.08,i===1?amberGlow:cyanGlow,2.56,18);
+   addBoxMap(x,420,25,0.35,4,screenMat,2.85);
+ });
+ addBoxMap(1225,510,68,0.42,25,darkMat,0.21);
+ for(let i=0;i<5;i++){const x=1198+i*13;addCylinderMap(x,510,4,0.7,plantMat,0.56,10);}
+ addConsole(1260,370,Math.PI,85,3);
+
+ // NAVIGATION: pilot console, radar dish and star-map projection.
+ addConsole(1495,350,Math.PI,112,4);
+ addCylinderMap(1490,475,37,0.18,steelMat,0.88,28);
+ const radar=new THREE.Mesh(new THREE.TorusGeometry(1.5,0.08,8,36),cyanGlow);{const q=toWorld(1490,475);radar.position.set(q.x,1.28,q.z);radar.rotation.x=Math.PI/2;scene.add(radar);}
+ const radarArm=addBoxMap(1490,475,5,0.12,62,blueGlow,1.45);radarArm.rotation.y=0.4;
+ addBoxMap(1450,530,42,1.2,24,consoleMat,0.6);
+
+ // LOWER DECK: electrical breakers, storage crates, shield generator, comms array.
+ for(let i=0;i<5;i++){
+   const x=610+i*42;addBoxMap(x,650,28,2.35,19,steelMat,1.18);addBoxMap(x,650,21,0.75,2,screenMat,2.55);
+   for(let j=0;j<3;j++)addBoxMap(x-7+j*7,662,3,0.08,2,j===1?amberGlow:cyanGlow,2.12);
+ }
+ addVentDuct(710,635,180,0);
+ [[915,655],[1065,655],[915,825],[1065,825]].forEach(([x,y])=>addCrate(x,y,34));
+ [[1172,670],[1172,720],[1172,770],[1172,810]].forEach(([x,y])=>{addCylinderMap(x,y,12,2.5,steelMat,1.25,16);addCylinderMap(x,y,8,0.08,cyanGlow,2.55,16);});
+ const shieldQ=toWorld(1235,715);const shieldRing=new THREE.Mesh(new THREE.TorusGeometry(2.1,0.12,12,40),new THREE.MeshBasicMaterial({color:0x2dd4bf,emissive:0x0f766e}));shieldRing.position.set(shieldQ.x,2.3,shieldQ.z);scene.add(shieldRing);
+ addConsole(1235,650,Math.PI,100,4);
+ addConsole(1465,690,Math.PI,128,4);
+ addCylinderMap(1515,750,22,1.8,steelMat,0.9,18);
+ const commAntenna=addBoxMap(1515,750,6,3.1,6,cyanGlow,3.0);commAntenna.rotation.z=0.22;
+
+ // Individual task kiosks keep objective locations readable inside the larger rooms.
+ window._taskScreens=TASK_SPOTS.map((t,i)=>{
+   const p=toWorld(t.x,t.y);
+   const body=new THREE.Mesh(new THREE.BoxGeometry(1.12,1.32,0.72),consoleMat);
+   body.position.set(p.x,0.68,p.z);body.castShadow=true;scene.add(body);
+   const bezel=new THREE.Mesh(new THREE.BoxGeometry(0.98,0.68,0.09),steelMat);
+   bezel.position.set(p.x,1.42,p.z+0.37);scene.add(bezel);
+   const screen=new THREE.Mesh(new THREE.PlaneGeometry(0.82,0.5),new THREE.MeshBasicMaterial({color:i%2?0x2563eb:0x0891b2}));
+   screen.position.set(p.x,1.43,p.z+0.43);scene.add(screen);
+   const indicator=new THREE.Mesh(new THREE.BoxGeometry(0.38,0.035,0.03),cyanGlow);
+   indicator.position.set(p.x,1.04,p.z+0.43);scene.add(indicator);
+   return screen;
+ });
+ // Sabotage repair pads are physical stations, not just HUD markers.
+ Object.entries(REPAIR).forEach(([kind,pad])=>{
+   const p=toWorld(pad.x,pad.y);
+   const ring=new THREE.Mesh(new THREE.TorusGeometry(1.05,0.1,10,32),kind==='reactor'?amberGlow:cyanGlow);
+   ring.rotation.x=Math.PI/2;ring.position.set(p.x,0.13,p.z);scene.add(ring);
+   addBoxWorld(p.x,0.48,p.z+0.75,1.05,0.96,0.42,consoleMat);
+   const panel=new THREE.Mesh(new THREE.BoxGeometry(0.72,0.42,0.055),screenMat);panel.position.set(p.x,1.1,p.z+0.96);scene.add(panel);
+ });
+
+ // Vents and elevators receive industrial collars and illuminated status rings.
+ VENTS.forEach((v,i)=>{
+   addCylinderMap(v.x,v.y,18,0.18,darkMat,0.1,24);
+   const p=toWorld(v.x,v.y);const vent=new THREE.Mesh(new THREE.CylinderGeometry(0.62,0.62,0.12,20),steelMat);vent.position.set(p.x,0.2,p.z);scene.add(vent);
+   for(let j=-2;j<=2;j++){const slat=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.04,0.95),darkMat);slat.position.set(p.x+j*0.2,0.28,p.z);scene.add(slat);}
+   const ring=new THREE.Mesh(new THREE.TorusGeometry(0.85,0.06,8,24),i%2?blueGlow:cyanGlow);ring.rotation.x=Math.PI/2;ring.position.set(p.x,0.14,p.z);scene.add(ring);
+ });
+ elevatorCabins=[];
+ ELEVATORS.forEach((e,i)=>{
+   const p=toWorld(e.x,e.y);
+   const pad=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,0.16,28),new THREE.MeshBasicMaterial({color:0x164e63}));pad.position.set(p.x,0.08,p.z);scene.add(pad);
+   const ring=new THREE.Mesh(new THREE.TorusGeometry(1.1,0.1,10,32),cyanGlow);ring.rotation.x=Math.PI/2;ring.position.set(p.x,0.19,p.z);scene.add(ring);
+   const cabin=new THREE.Mesh(new THREE.BoxGeometry(2.1,3.15,2.1),new THREE.MeshStandardMaterial({color:0x94a3b8,metalness:0.9,roughness:0.2,transparent:true,opacity:0.28}));
+   cabin.position.set(p.x,1.58,p.z);scene.add(cabin);elevatorCabins.push(cabin);
+ });
+
+ // Ceiling pipework and overhead cable trays make corridors feel like ship interiors.
+ [[570,205,180,0],[1100,205,100,0],[685,585,90,0],[960,595,90,0],[1330,470,100,Math.PI/2],[310,450,150,Math.PI/2],[1010,700,130,0]].forEach(([x,y,l,a])=>addVentDuct(x,y,l,a));
+ // Outer hull braces around the ship silhouette.
+ mergedEdges().forEach(e=>{
+   const p=e.v?toWorld(e.coord,(e.start+e.end)/2):toWorld((e.start+e.end)/2,e.coord);
+   const len=(e.end-e.start)/MAP_SCALE;
+   const brace=e.v?new THREE.BoxGeometry(0.12,0.16,len):new THREE.BoxGeometry(len,0.16,0.12);
+   const rail=new THREE.Mesh(brace,steelMat);rail.position.set(p.x,4.78,p.z);scene.add(rail);
+ });
+
+ // Floating dust is sparse and confined to the ship volume.
+ let pts=[];for(let i=0;i<620;i++)pts.push((Math.random()-0.5)*300,Math.random()*4.3,(Math.random()-0.5)*176);
+ let sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
+ scene.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xcbd5e1,size:0.07,transparent:true,opacity:0.45})));
+ animate();
+}
+function makePlayer(p){
+ const THREE=window.THREE,g=new THREE.Group();
+ let mat=new THREE.MeshStandardMaterial({color:p.disguise||p.color,metalness:0.35,roughness:0.35});
+ let dark=new THREE.MeshStandardMaterial({color:0x1f2937,metalness:0.6,roughness:0.4});
+ let body=new THREE.Mesh(new THREE.CapsuleGeometry(0.42,0.68,8,20),mat);
+ body.position.y=1.02;body.castShadow=true;g.add(body);
+ let belt=new THREE.Mesh(new THREE.TorusGeometry(0.43,0.07,10,24),dark);
+ belt.rotation.x=Math.PI/2;belt.position.y=0.78;g.add(belt);
+ let visor=new THREE.Mesh(new THREE.SphereGeometry(0.3,20,16),
+  new THREE.MeshStandardMaterial({color:0xbfefff,metalness:1,roughness:0.05}));
+ visor.scale.set(1.15,0.65,0.6);visor.position.set(0,1.42,0.34);g.add(visor);
+ let pack=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.82,0.3),mat);
+ pack.position.set(0,1.05,-0.5);g.add(pack);
+ let antenna=new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.025,0.42,8),dark);
+ antenna.position.set(0.22,1.78,0);g.add(antenna);
+ let tip=new THREE.Mesh(new THREE.SphereGeometry(0.09,12,10),new THREE.MeshBasicMaterial({color:0x00e5ff}));
+ tip.position.set(0.22,2.02,0);g.add(tip);
+ // limb pivots for proper swing
+ function limb(x,y,r,len,material){
+   let pivot=new THREE.Group();pivot.position.set(x,y,0);
+   let m=new THREE.Mesh(new THREE.CapsuleGeometry(r,len,6,12),material);
+   m.position.y=-(len/2+r*0.4);m.castShadow=true;pivot.add(m);g.add(pivot);return pivot;
+ }
+ let armL=limb(-0.54,1.28,0.13,0.42,mat),armR=limb(0.54,1.28,0.13,0.42,mat);
+ let legL=limb(-0.22,0.62,0.16,0.34,dark),legR=limb(0.22,0.62,0.16,0.34,dark);
+ let shield=new THREE.Mesh(new THREE.SphereGeometry(0.88,20,14),
+  new THREE.MeshBasicMaterial({color:0x00e5ff,transparent:true,opacity:0.22}));
+ shield.position.y=1;shield.visible=false;g.add(shield);
+ let light=new THREE.PointLight(p.color,18,14);light.position.y=2.1;g.add(light);
+ g.scale.setScalar(1.18);
+ g.userData={mat,armL,armR,legL,legR,shield,body,tip};
+ scene.add(g);return g;
+}
+function spawnEffect(e){
+ if(!scene||!window.THREE)return;
+ const THREE=window.THREE,p=toWorld(e.x,e.y);
+ let color=e.type==='kill'?0xff0033:e.type==='shield'||e.type==='task'?0x00e5ff:0xaaaaaa;
+ for(let i=0;i<26;i++){
+   let m=new THREE.Mesh(new THREE.SphereGeometry(0.07,8,8),new THREE.MeshBasicMaterial({color}));
+   m.position.set(p.x,1.1,p.z);
+   m.userData.v=new THREE.Vector3((Math.random()-0.5)*0.14,Math.random()*0.14,(Math.random()-0.5)*0.14);
+   m.userData.life=38;scene.add(m);particles.push(m);
+ }
+}
+function interpolated(p){
+ if(!renderPos[p.id])renderPos[p.id]={x:p.x,y:p.y,yaw:p.yaw||0};
+ let r=renderPos[p.id];
+ let d=Math.hypot(p.x-r.x,p.y-r.y);
+ if(d>180){r.x=p.x;r.y=p.y;} // teleport: vent/elevator/respawn
+ else{r.x+=(p.x-r.x)*0.35;r.y+=(p.y-r.y)*0.35;}
+ let dy=(p.yaw||0)-r.yaw;
+ while(dy>Math.PI)dy-=Math.PI*2;while(dy<-Math.PI)dy+=Math.PI*2;
+ r.yaw+=dy*0.35;
+ return r;
+}
+function animate(){
+ requestAnimationFrame(animate);
+ let t=Date.now()/1000;
+ if(window._core)window._core.rotation.y+=0.025;
+ let emergency=state.sabotage||state.phase==='meeting';
+ if(window._emergency)window._emergency.intensity=emergency?(Math.sin(t*7)>0?650:60):0;
+ if(window._ambient)window._ambient.intensity=
+   state.sabotage?.type==='lights'&&me?.alive&&!isImp(me)?0.12:(emergency?0.45:0.85);
+ if(scene)scene.fog.far=state.sabotage?.type==='lights'&&me?.alive&&!isImp(me)?96:410;
+ elevatorCabins.forEach((c,i)=>c.position.y=1.3+Math.sin(t*1.4+i*Math.PI)*0.55);
+ doorMeshes.forEach(o=>{
+   let near=doorOpen(o.d);
+   o.open+=((near?1:0)-o.open)*0.12;
+   let slide=o.open*o.slide;
+   if(o.d.v){o.left.position.z=o.base.z-o.offset-slide;o.right.position.z=o.base.z+o.offset+slide;}
+   else{o.left.position.x=o.base.x-o.offset-slide;o.right.position.x=o.base.x+o.offset+slide;}
+   o.stripe1.position.copy(o.left.position);o.stripe2.position.copy(o.right.position);o.stripe1.position.y=o.stripe2.position.y=2.95;
+ });
+
+ // camera: own view, ghost view, or spectator follow
+ let camPlayer=me;
+ if(me&&(!me.alive||me.spectator)&&followTarget&&state.players[followTarget]?.alive)
+   camPlayer=state.players[followTarget];
+ if(camPlayer){
+   let r=interpolated(camPlayer),p=toWorld(r.x,r.y);
+   let running=camPlayer.speed>4;
+   let bob=camPlayer.moving?Math.sin(t*(running?13:9))*0.045:0;
+   let ventDip=camPlayer.ventUntil>now()?-0.55:0;
+   shake*=0.88;
+   camera.position.set(
+     p.x+(Math.random()-0.5)*shake,
+     1.68+bob+ventDip+(Math.random()-0.5)*shake,
+     p.z);
+   camera.rotation.order='YXZ';
+   if(camPlayer===me){camera.rotation.y=yaw;camera.rotation.x=pitch;}
+   else{camera.rotation.y=-(r.yaw||0)+Math.PI;camera.rotation.x=-0.18;
+        camera.position.y=2.5;
+        camera.position.x-=Math.sin(camera.rotation.y)*-3.2;
+        camera.position.z-=Math.cos(camera.rotation.y)*-3.2;}
+   let targetFov=running&&camPlayer.moving?79:72;
+   camera.fov+=(targetFov-camera.fov)*0.08;camera.updateProjectionMatrix();
+ }
+
+ Object.values(state.players).forEach(p=>{
+   if(p.id===myId&&camPlayer===me)return;
+   if(!meshes[p.id])meshes[p.id]=makePlayer(p);
+   let m=meshes[p.id],r=interpolated(p),w=toWorld(r.x,r.y);
+   let running=p.speed>4;
+   let swing=p.moving?Math.sin(t*(running?13:9))*(running?0.95:0.65):0;
+   m.visible=p.connected&&(devMode||p.alive||(me&&!me.alive));
+   m.position.set(w.x,p.moving?Math.abs(Math.sin(t*(running?13:9)))*0.09:0,w.z);
+   m.rotation.y=-(r.yaw||0)+Math.PI;
+   m.rotation.x=p.moving?(running?0.16:0.07):0;
+   let ventScale=p.ventUntil>now()?0.35:1;
+   m.scale.y+=(ventScale-m.scale.y)*0.3;
+   m.userData.mat.color.set(p.disguise||p.color);
+   m.userData.shield.visible=!!p.shield;
+   m.userData.armL.rotation.x=swing;m.userData.armR.rotation.x=-swing;
+   m.userData.legL.rotation.x=-swing;m.userData.legR.rotation.x=swing;
+   m.userData.tip.material.color.set(emergency?0xff0022:0x00e5ff);
+ });
+ Object.keys(meshes).forEach(id=>{if(!state.players[id]){scene.remove(meshes[id]);delete meshes[id];delete renderPos[id];}});
+
+ if(!window._bodyGroup){window._bodyGroup=new window.THREE.Group();scene.add(window._bodyGroup);}
+ let sig=state.bodies.map(b=>b.x+','+b.y).join('|');
+ if(window._bodySig!==sig){
+   window._bodySig=sig;window._bodyGroup.clear();
+   state.bodies.forEach(b=>{
+     let w=toWorld(b.x,b.y);
+     let m=new window.THREE.Mesh(new window.THREE.CapsuleGeometry(0.4,0.7,6,14),
+      new window.THREE.MeshStandardMaterial({color:b.color,roughness:0.5}));
+     m.rotation.z=Math.PI/2;m.position.set(w.x,0.42,w.z);window._bodyGroup.add(m);
+   });
+ }
+ if(window._taskScreens&&me){
+   window._taskScreens.forEach((s,i)=>{
+     let task=me.tasks.find(x=>TASK_SPOTS[i].x===x.x&&TASK_SPOTS[i].y===x.y);
+     s.material.color.set(task?(task.done?0x00ff66:0xffcc00):0x224466);
+     s.lookAt(camera.position);
+   });
+ }
+ particles=particles.filter(m=>{
+   m.position.add(m.userData.v);m.userData.v.y-=0.004;
+   if(--m.userData.life<=0){scene.remove(m);return false;}
+   return true;
+ });
+ renderer.render(scene,camera);
+}
+
+
+// ---------- ORION-1 developer sandbox ----------
+function devRecordError(message){
+ const line='['+new Date().toLocaleTimeString()+'] '+String(message).slice(0,260);
+ devLogs.unshift(line);devLogs=devLogs.slice(0,8);
+ if(devPanelOpen)renderDevPanel();
+}
+window.addEventListener('error',e=>devRecordError('Runtime error: '+(e.message||'unknown')+' @ '+(e.filename||'')+':'+(e.lineno||'')));
+window.addEventListener('unhandledrejection',e=>devRecordError('Unhandled promise: '+(e.reason?.message||e.reason||'unknown')));
+
+function startDevMode(){
+ devMode=true;devNoclip=false;devPanelOpen=true;isHost=true;
+ state=freshState();state.roomCode='ORION-DEV';
+ addOrReconnect(myId,myName(),'DEV-LOCAL');
+ me=state.players[myId];
+ devAddBots(3);
+ showGame();
+ $('devToggle').style.display='block';
+ devRecordError('Developer sandbox initialized. No network room or microphone is required.');
+}
+function devAddBots(count=3){
+ if(!devMode)return;
+ let existing=Object.values(state.players).filter(p=>p.devBot).length;
+ for(let i=existing;i<Math.min(8,existing+count);i++){
+   const id='dev-bot-'+(i+1);
+   if(state.players[id])continue;
+   const loc=DEV_LOCATIONS[['Cafeteria','Weapons','Admin','Electrical','Reactor','Navigation','Storage','O2'][i%8]]||SPAWN;
+   const tasks=TASK_SPOTS.slice(i%4,(i%4)+3).map(t=>({...t,done:false}));
+   state.players[id]={id,peerId:'DEV-BOT',name:['Mira','Atlas','Nova','Patch','Orbit','Echo','Comet','Rook'][i],
+    color:COLORS[(i+1)%COLORS.length],x:loc.x,y:loc.y,alive:true,spectator:false,connected:true,
+    role:'Crewmate',disguise:null,shield:false,yaw:0,moving:false,speed:0,lastSeen:now(),
+    input:{x:0,y:0},tasks,taskIndex:-1,taskStartedAt:0,nextKill:0,nextAbility:0,nextEmergency:0,
+    emergencies:1,shiftUntil:0,ventUntil:0,devBot:true};
+ }
+ if(state.phase==='play')recalcTasks();
+ if(typeof broadcast==='function')broadcast();
+ if(devPanelOpen)renderDevPanel();
+}
+function devRemoveBots(){
+ if(!devMode)return;
+ Object.keys(state.players).forEach(id=>{if(state.players[id].devBot)delete state.players[id];});
+ recalcTasks();broadcast();
+}
+function devStartGame(){
+ if(!devMode)return;
+ if(Object.keys(state.players).filter(id=>!state.players[id].devBot).length===0)addOrReconnect(myId,myName(),'DEV-LOCAL');
+ if(Object.values(state.players).filter(p=>p.devBot).length<2)devAddBots(3);
+ startGame();
+ Object.values(state.players).filter(p=>p.devBot).forEach(p=>{p.role='Crewmate';p.alive=true;p.spectator=false;if(!p.tasks?.length)p.tasks=TASK_SPOTS.slice(0,3).map(t=>({...t,done:false}));});
+ const selected=$('devRoleSelect')?.value||'Crewmate';
+ devSetRole(selected);
+ devRecordError('Forced game start. Test roster created locally.');
+}
+function devToLobby(){
+ if(!devMode)return;
+ toLobby();devNoclip=false;devRecordError('Returned to lobby.');
+}
+function devSetRole(role){
+ if(!devMode||!me)return;
+ const allowed=['Crewmate','Impostor','Shapeshifter','Engineer','Scientist','Guardian Angel','Tracker'];
+ if(!allowed.includes(role))return;
+ me.role=role;me.disguise=null;me.shield=false;
+ if(isImp(me))me.tasks=[];
+ else if(!me.tasks?.length)me.tasks=TASK_SPOTS.slice(0,3).map(t=>({...t,done:false}));
+ state.tasksDone=Object.values(state.players).reduce((n,p)=>n+(p.tasks||[]).filter(t=>t.done).length,0);
+ state.tasksTotal=Object.values(state.players).filter(p=>!isImp(p)&&p.alive).reduce((n,p)=>n+(p.tasks||[]).length,0)+state.tasksDone;
+ lastActionSig='';broadcast();
+}
+function devToggleAlive(){
+ if(!devMode||!me)return;
+ me.alive=!me.alive;me.input={x:0,y:0};me.moving=false;
+ if(!me.alive){me.taskIndex=-1;closeTask();}
+ devRecordError('Player state: '+(me.alive?'alive':'ghost')+'.');broadcast();
+}
+function devRespawn(){
+ if(!devMode||!me)return;
+ me.alive=true;me.spectator=false;me.x=SPAWN.x;me.y=SPAWN.y;me.input={x:0,y:0};me.moving=false;
+ renderPos[myId]={x:me.x,y:me.y,yaw:me.yaw||0};broadcast();devRecordError('Local player respawned in Cafeteria.');
+}
+function devTeleportTo(name){
+ if(!devMode||!me)return;
+ const p=DEV_LOCATIONS[name];if(!p)return;
+ me.x=p.x;me.y=p.y;me.input={x:0,y:0};me.moving=false;
+ renderPos[myId]={x:p.x,y:p.y,yaw:me.yaw||0};
+ devRecordError('Teleported to '+name+'.');broadcast();
+}
+function devToggleNoclip(){
+ if(!devMode)return;
+ devNoclip=!devNoclip;
+ devRecordError('Noclip '+(devNoclip?'enabled':'disabled')+'.');
+ renderDevPanel();
+}
+function devTriggerSabotage(type){
+ if(!devMode)return;
+ if(state.phase!=='play')devStartGame();
+ if(type==='lights')state.sabotage={type:'lights',prog:0};
+ if(type==='reactor')state.sabotage={type:'reactor',prog:0,endsAt:now()+45000};
+ state.banner='⚠️ DEVELOPER TEST: '+type.toUpperCase();
+ broadcast();devRecordError('Triggered '+type+' sabotage.');
+}
+function devRepairAll(){
+ if(!devMode)return;
+ state.sabotage=null;state.banner='✅ SYSTEMS NOMINAL';broadcast();
+}
+function devCompleteTasks(){
+ if(!devMode)return;
+ Object.values(state.players).forEach(p=>(p.tasks||[]).forEach(t=>t.done=true));
+ state.tasksDone=Object.values(state.players).reduce((n,p)=>n+(p.tasks||[]).length,0);
+ state.tasksTotal=state.tasksDone;checkWin();broadcast();
+}
+function devForceWin(side){
+ if(!devMode)return;
+ endGame(side==='crew'?'Developer test: Crewmates win!':'Developer test: Impostors win!');broadcast();
+}
+function devResetWorld(){
+ if(!devMode)return;
+ state=freshState();state.roomCode='ORION-DEV';renderPos={};seenEffects.clear();followTarget=null;devNoclip=false;
+ addOrReconnect(myId,myName(),'DEV-LOCAL');devAddBots(3);me=state.players[myId];
+ broadcast();devRecordError('World reset.');
+}
+function toggleDevPanel(){
+ if(!devMode)return;
+ devPanelOpen=!devPanelOpen;
+ if(devPanelOpen&&document.pointerLockElement)document.exitPointerLock();
+ $('devPanel').style.display=devPanelOpen?'block':'none';
+ if(devPanelOpen){buildDevPanel();renderDevPanel();}
+ updateLookHint();
+}
+function buildDevPanel(){
+ if(!devMode)return;
+ const panel=$('devPanel');
+ if(panel.dataset.ready==='1')return;
+ panel.dataset.ready='1';
+ panel.innerHTML=`
+  <div class="dev-head"><strong>◇ ORION-1 / DEV CONSOLE</strong><button class="act" onclick="toggleDevPanel()">CLOSE</button></div>
+  <div class="dev-metrics">
+   <div class="dev-metric"><small>Phase</small><b id="devPhase">LOBBY</b></div>
+   <div class="dev-metric"><small>Players</small><b id="devPlayerCount">0</b></div>
+   <div class="dev-metric"><small>Position</small><b id="devPosition">0, 0</b></div>
+  </div>
+  <div class="dev-section"><h3>Session controls</h3>
+   <div class="dev-grid">
+    <button onclick="devAddBots(3)">＋ Add 3 Bots</button><button class="act" onclick="devRemoveBots()">Remove Bots</button>
+    <button onclick="devStartGame()">▶ Force Start</button><button class="act" onclick="devToLobby()">Return to Lobby</button>
+    <button class="act" onclick="devResetWorld()">↻ Reset World</button><button class="act" id="devNoclipBtn" onclick="devToggleNoclip()">Noclip: OFF</button>
+    <button class="act" onclick="devToggleAlive()">Toggle Alive / Ghost</button><button class="act" onclick="devRespawn()">Respawn at Cafeteria</button>
+   </div>
+  </div>
+  <div class="dev-section"><h3>Player override</h3>
+   <select id="devRoleSelect" onchange="devSetRole(this.value)">
+    <option>Crewmate</option><option>Impostor</option><option>Shapeshifter</option><option>Engineer</option><option>Scientist</option><option>Guardian Angel</option><option>Tracker</option>
+   </select>
+   <select id="devLocationSelect" onchange="devTeleportTo(this.value)">
+    <option value="">Teleport to room…</option>
+    ${Object.keys(DEV_LOCATIONS).map(name=>`<option value="${esc(name)}">${esc(name)}</option>`).join('')}
+   </select>
+  </div>
+  <div class="dev-section"><h3>Systems test</h3>
+   <div class="dev-grid">
+    <button class="act" onclick="devTriggerSabotage('lights')">Test Lights</button><button class="act" onclick="devTriggerSabotage('reactor')">Test Reactor</button>
+    <button class="act" onclick="devRepairAll()">Clear Sabotage</button><button class="act" onclick="devCompleteTasks()">Complete All Tasks</button>
+    <button class="act" onclick="devForceWin('crew')">Force Crew Win</button><button class="act" onclick="devForceWin('impostor')">Force Impostor Win</button>
+   </div>
+  </div>
+  <div class="dev-section"><h3>Live player inspector</h3><div class="dev-roster" id="devRoster"></div></div>
+  <div class="dev-section"><h3>Runtime diagnostics</h3><pre id="devDiagnostics">No runtime errors captured.</pre><p class="dev-status">Local sandbox only. Bots are test dummies; multiplayer networking is not started in this mode.</p></div>`;
+}
+function renderDevPanel(){
+ if(!devMode||!devPanelOpen||!$('devPanel'))return;
+ if($('devPanel').dataset.ready!=='1')buildDevPanel();
+ const players=Object.values(state.players||{});
+ const put=(id,value)=>{const el=$(id);if(el)el.textContent=String(value);};
+ put('devPhase',state.phase||'—');put('devPlayerCount',players.length);
+ put('devPosition',me?Math.round(me.x)+', '+Math.round(me.y):'—');
+ const role=$('devRoleSelect');if(role&&me&&role.value!==me.role)role.value=me.role;
+ const noclip=$('devNoclipBtn');if(noclip)noclip.textContent='Noclip: '+(devNoclip?'ON':'OFF');
+ const roster=$('devRoster');if(roster)roster.innerHTML=players.map(p=>`<div class="dev-player"><span>${p.devBot?'🤖':'👤'} ${esc(p.name)} · ${esc(p.role)}</span><span>${p.alive?'ALIVE':'OUT'} · ${Math.round(p.x)},${Math.round(p.y)}</span></div>`).join('')||'<div class="dev-player">No players in session.</div>';
+ const diag=$('devDiagnostics');if(diag)diag.textContent=devLogs.length?devLogs.join('\n'):'No runtime errors captured.';
+}
+
+if(localStorage.getItem('sus-room'))$('code').value=localStorage.getItem('sus-room');
+if(localStorage.getItem('sus-name'))$('name').value=localStorage.getItem('sus-name');
+setInterval(()=>{if(devMode&&devPanelOpen)renderDevPanel();},700);
+</script>
+</body>
+</html>
